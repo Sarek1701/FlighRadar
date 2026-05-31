@@ -1,4 +1,4 @@
-from enum import IntEnum, IntFlag
+from enum import IntEnum
 
 
 # LFRB = (48.4477, -4.4184) #Position de référence pour le calcul de la position à partir du format CPR à Brest
@@ -138,43 +138,116 @@ class ADSB_HorizontalReference(IntEnum):
     MAGNETIC_NORTH = 1
 
 
-class ADSB_AirborneCapacity(IntFlag):
-    NONE = 0
-    ACAS = 1 << 15
-    CDTI = 1 << 14
-    ARV = 1 << 13
-    TS = 1 << 12
-    TC = 1 << 11
-    UAT_IN = 1 << 10
-    POA = 1 << 9
-    B2_LOW = 1 << 8
-    NACV = 1 << 7
-    NIC_BARO = 1 << 6
-    SIL_SUP = 1 << 5
+class ADSB_AirborneCapacity:
+    def __init__(self, value: int):
+        self.value = value
+
+    @property
+    def ACAS(self) -> bool:
+        return bool(self.value & (1 << 15))
+
+    @property
+    def CDTI(self) -> bool:
+        return bool(self.value & (1 << 14))
+
+    @property
+    def ARV(self) -> bool:
+        return bool(self.value & (1 << 13))
+
+    @property
+    def TS(self) -> bool:
+        return bool(self.value & (1 << 12))
+
+    @property
+    def TC(self) -> bool:
+        return bool(self.value & (1 << 11))
+
+    @property
+    def UAT_IN(self) -> bool:
+        return bool(self.value & (1 << 10))
+
+    @property
+    def POA(self) -> bool:
+        return bool(self.value & (1 << 9))
+
+    @property
+    def B2_LOW(self) -> bool:
+        return bool(self.value & (1 << 8))
+
+    @property
+    def NACV(self) -> bool:
+        return bool(self.value & (1 << 7))
+
+    @property
+    def NIC_BARO(self) -> bool:
+        return bool(self.value & (1 << 6))
+
+    @property
+    def SIL_SUP(self) -> bool:
+        return bool(self.value & (1 << 5))
 
 
-class ADSB_AirborneOperationalMode(IntFlag):
-    NONE = 0
-    TCAS_RA_ACTIVE = 1 << 13
-    IDENT_SWITCH_ACTIVE = 1 << 12
-    ATC_SERVICES = 1 << 11
-    SINGLE_ANTENNA = 1 << 10
+class ADSB_AirborneOperationalMode:
+    def __init__(self, value: int):
+        self.value = value
+
+    @property
+    def TCAS_RA_ACTIVE(self) -> bool:
+        return bool(self.value & (1 << 13))
+
+    @property
+    def IDENT_SWITCH_ACTIVE(self) -> bool:
+        return bool(self.value & (1 << 12))
+
+    @property
+    def ATC_SERVICES(self) -> bool:
+        return bool(self.value & (1 << 11))
+
+    @property
+    def SINGLE_ANTENNA(self) -> bool:
+        return bool(self.value & (1 << 10))
 
 
-class ADSB_SurfaceCapacity(IntFlag):
-    NONE = 0
-    POA = 1 << 11
-    CDTI = 1 << 10
-    B2_LOW = 1 << 9
-    UAT_IN = 1 << 8
-    NACV = 1 << 7
-    NIC_C = 1 << 6
+class ADSB_SurfaceCapacity:
+    def __init__(self, value: int):
+        self.value = value
+
+    @property
+    def POA(self) -> bool:
+        return bool(self.value & (1 << 11))
+
+    @property
+    def CDTI(self) -> bool:
+        return bool(self.value & (1 << 10))
+
+    @property
+    def B2_LOW(self) -> bool:
+        return bool(self.value & (1 << 9))
+
+    @property
+    def UAT_IN(self) -> bool:
+        return bool(self.value & (1 << 8))
+
+    @property
+    def NACV(self) -> bool:
+        return bool(self.value & (1 << 7))
+
+    @property
+    def NIC_C(self) -> bool:
+        return bool(self.value & (1 << 6))
 
 
-class ADSB_SurfaceOperationalMode(IntFlag):
-    NONE = 0
-    IDENT_SWITCH_ACTIVE = 1 << 12
-    SINGLE_ANTENNA = 1 << 10
+class ADSB_SurfaceOperationalMode:
+    def __init__(self, value: int):
+        self.value = value
+
+    @property
+    def IDENT_SWITCH_ACTIVE(self) -> bool:
+        return bool(self.value & (1 << 12))
+
+    @property
+    def SINGLE_ANTENNA(self) -> bool:
+        return bool(self.value & (1 << 10))
 
 
 class ADSB_LengthWidthCode(IntEnum):
