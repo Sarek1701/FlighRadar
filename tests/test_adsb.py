@@ -242,7 +242,7 @@ def test_surface_position():
     assert obj.ground_speed_type == ADSB_GroundSpeedType.VALID
     assert obj.ground_speed == 17
     assert obj.ground_track_valid is True
-    assert round(obj.ground_track, 1) == 92.8
+    assert round(obj.course_over_ground, 1) == 92.8
     assert round(obj.latitude, 3) == 52.321
     assert round(obj.longitude, 3) == 4.736
 

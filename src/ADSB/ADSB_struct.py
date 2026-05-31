@@ -109,9 +109,9 @@ class ADSB_AIRBORNE_POSITION(ADSB_POSITION):
             altitude_bits = ((self._raw_altitude >> 5) << 4) | (
                 self._raw_altitude & 0x0F)
             if q:
-                self.altitude = altitude_bits * 25 - 1000
+                self.altitude = altitude_bits * 25.0 - 1000
             else:
-                self.altitude = altitude_bits * 100 - 1000
+                self.altitude = altitude_bits * 100.0 - 1000
         elif self.altitude_reference == ADSB_AltitudeReference.GNSS:
             self.altitude = self._raw_altitude * 3.280839895
         else:
@@ -134,7 +134,7 @@ class ADSB_SURFACE_POSITION(ADSB_POSITION):
         self.ground_track_valid = (message[1] & 0x08) != 0
         # 3 bits dans le deuxième octet, 4 dans le troisième octet
         ground_track = (message[1] & 0x07) << 4 | (message[2] & 0xF0) >> 4
-        self.ground_track = ground_track * 360 / 128
+        self.course_over_ground = ground_track * 360 / 128
 
         if movement == 0:
             self.ground_speed_type = ADSB_GroundSpeedType.NOT_AVAILABLE
@@ -168,7 +168,7 @@ class ADSB_SURFACE_POSITION(ADSB_POSITION):
             self.ground_speed = 0
 
     def __str__(self):
-        return f"Ground Speed Type: {self.ground_speed_type.name}, Ground Speed: {self.ground_speed} knots, Ground Track Valid: {self.ground_track_valid}, Ground Track: {self.ground_track} degrees, Time: {self.time}, Computed Latitude: {self.latitude}, Computed Longitude: {self.longitude}"
+        return f"Ground Speed Type: {self.ground_speed_type.name}, Ground Speed: {self.ground_speed} knots, Ground Track Valid: {self.ground_track_valid}, Ground Track: {self.course_over_ground} degrees, Time: {self.time}, Computed Latitude: {self.latitude}, Computed Longitude: {self.longitude}"
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -412,6 +412,9 @@ class ADSB_TARGET_STATE_AND_STATUS:
         status = (message[5] & 0x03) << 5 | (message[6] & 0xF8) >> 3
         self.auto_modes = ADSB_TargetStateAndStatusModes(status)
         self.auto_modes_valid = self.auto_modes.FCU_MODE_BIT
+
+        if not self.auto_modes_valid:
+            self.auto_modes = ADSB_TargetStateAndStatusModes(0)
 
 
 class ADSB_RESERVED:

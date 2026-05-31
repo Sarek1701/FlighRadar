@@ -49,16 +49,16 @@ Représente une position aérienne avec altitude.
 
 ### Attributs
 
-| Nom                   | Type                              |      |
-| --------------------- | --------------------------------- | ---- |
-| `altitude_reference`  | `ADSB_AltitudeReference`          |      |
-| `surveillance_status` | `ADSB_PositionSurveillanceStatus` |      |
-| `single_antenna`      | `bool`                            |      |
-| `_raw_altitude`       | `int`                             |      |
-| `altitude`            | `float                            | int` |
-| `latitude`            | `float`                           |      |
-| `longitude`           | `float`                           |      |
-| `time`                | `bool`                            |      |
+| Nom                   | Type                              |
+| --------------------- | --------------------------------- |
+| `altitude_reference`  | `ADSB_AltitudeReference`          |
+| `surveillance_status` | `ADSB_PositionSurveillanceStatus` |
+| `single_antenna`      | `bool`                            |
+| `_raw_altitude`       | `int`                             |
+| `altitude`            | `float`                           | 
+| `latitude`            | `float`                           |
+| `longitude`           | `float`                           |
+| `time`                | `bool`                            |
 
 ### Méthodes
 
@@ -79,7 +79,7 @@ Représente une position au sol.
 | Nom                  | Type                   |
 | -------------------- | ---------------------- |
 | `ground_track_valid` | `bool`                 |
-| `ground_track`       | `float`                |
+| `course_over_ground` | `float`                |
 | `ground_speed_type`  | `ADSB_GroundSpeedType` |
 | `ground_speed`       | `float`                |
 | `latitude`           | `float`                |
