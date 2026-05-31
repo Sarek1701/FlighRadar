@@ -349,6 +349,9 @@ class ADSB_message():
         elif self.type_code == ADSB_typeCode.AIRBORNE_VELOCITY:
             self.data = ADSB_AIRBORNE_VELOCITY(message)
             self.type_code_reduced = ADSB_typeCodeReduced.AIRBORNE_VELOCITY
+        elif self.type_code == ADSB_typeCode.AIRCRAFT_OPERATION_STATUS:
+            self.data = ADSB_AIRCRAFT_OPERATION_STATUS(message)
+            self.type_code_reduced = ADSB_typeCodeReduced.AIRCRAFT_STATUS
         else:
             self.data = message[1:]
             self.type_code_reduced = ADSB_typeCodeReduced.RESERVED
