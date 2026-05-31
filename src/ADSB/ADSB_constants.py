@@ -1,21 +1,21 @@
-from enum import Enum
+from enum import IntEnum, IntFlag
 
 
 # LFRB = (48.4477, -4.4184) #Position de référence pour le calcul de la position à partir du format CPR à Brest
 # Position de référence pour le calcul de la position à partir du format CPR à Paris
 LFRB = (52.258, 3.918)
 
-class ADSB_VrSource(Enum):
+class ADSB_VrSource(IntEnum):
     GNSS = 0
     BARO = 1
 
 
-class ADSB_AirspeedType(Enum):
+class ADSB_AirspeedType(IntEnum):
     INDICATED_AIRSPEED = 0
     TRUE_AIRSPEED = 1
     NOT_AVAILABLE = 2
 
-class ADSB_Capability(Enum):
+class ADSB_Capability(IntEnum):
     LEVEL1 = 0
     RESERVED1 = 1
     RESERVED2 = 2
@@ -26,7 +26,7 @@ class ADSB_Capability(Enum):
     DOWNLINK0 = 7
 
 
-class ADSB_typeCode(Enum):
+class ADSB_typeCode(IntEnum):
     AIRCRAFT_IDENTIFICATION1 = 1
     AIRCRAFT_IDENTIFICATION2 = 2
     AIRCRAFT_IDENTIFICATION3 = 3
@@ -60,7 +60,7 @@ class ADSB_typeCode(Enum):
     AIRCRAFT_OPERATION_STATUS = 31
 
 
-class ADSB_typeCodeReduced(Enum):
+class ADSB_typeCodeReduced(IntEnum):
     RESERVED = 0
     AIRCRAFT_IDENTIFICATION = 1
     SURFACE_POSITION = 2
@@ -70,24 +70,24 @@ class ADSB_typeCodeReduced(Enum):
     TARGET_STATE_AND_STATUS = 6
 
 
-class ADSB_CPRFormat(Enum):
+class ADSB_CPRFormat(IntEnum):
     EVEN = 0
     ODD = 1
 
 
-class ADSB_AltitudeReference(Enum):
+class ADSB_AltitudeReference(IntEnum):
     BAROMETRIC = 0
     GNSS = 1
 
 
-class ADSB_PositionSurveillanceStatus(Enum):
+class ADSB_PositionSurveillanceStatus(IntEnum):
     NO_CONDITION = 0
     PERMANENT_ALERT = 1
     TEMPORARY_ALERT = 2
     SPI_CONDITION = 3
 
 
-class ADSB_Category(Enum):
+class ADSB_Category(IntEnum):
     RESERVED1 = 0
     NO_INFORMATION = 1
     EMERGENCY_VEHICLE = 21
@@ -113,8 +113,80 @@ class ADSB_Category(Enum):
     ROTORCRAFT = 47
 
 
-class ADSB_GroundSpeedType(Enum):
+class ADSB_GroundSpeedType(IntEnum):
     NOT_AVAILABLE = 0
     STOPPED = 1
     RESERVED = 2
     VALID = 3
+
+class ADSB_OpStatusType(IntEnum):
+    AIRBORNE = 0
+    SURFACE = 1
+    RESERVED1 = 2
+    RESERVED2 = 3
+    RESERVED3 = 4
+    RESERVED4 = 5
+    RESERVED5 = 6
+    RESERVED6 = 7
+
+class ADSB_HorizontalReference(IntEnum):
+    TRUE_NORTH = 0
+    MAGNETIC_NORTH = 1
+
+class ADSB_AirborneCapacity(IntFlag):
+    NONE = 0
+    ACAS      = 1 << 15
+    CDTI      = 1 << 14
+    ARV       = 1 << 13
+    TS        = 1 << 12
+    TC        = 1 << 11
+    UAT_IN    = 1 << 10
+    POA       = 1 << 9
+    B2_LOW    = 1 << 8
+    NACV      = 1 << 7
+    NIC_BARO  = 1 << 6
+    SIL_SUP   = 1 << 5
+
+class ADSB_AirborneOperationalMode(IntFlag):
+    NONE = 0
+    TCAS_RA_ACTIVE      = 1 << 13
+    IDENT_SWITCH_ACTIVE = 1 << 12
+    ATC_SERVICES        = 1 << 11
+    SINGLE_ANTENNA      = 1 << 10
+
+
+class ADSB_SurfaceCapacity(IntFlag):
+    NONE = 0
+    POA      = 1 << 11
+    CDTI     = 1 << 10
+    B2_LOW   = 1 << 9
+    UAT_IN   = 1 << 8
+    NACV     = 1 << 7
+    NIC_C    = 1 << 6
+
+class ADSB_SurfaceOperationalMode(IntFlag):
+    NONE = 0
+    IDENT_SWITCH_ACTIVE = 1 << 12
+    SINGLE_ANTENNA      = 1 << 10
+
+class ADSB_LengthWidthCode(IntEnum):
+    NO_INFORMATION = 0
+    L15_W23 = 1
+    L25_W28 = 2
+    L25_W34 = 3
+    L35_W33 = 4
+    L35_W38 = 5
+    L45_W39 = 6
+    L45_W45 = 7
+    L55_W45 = 8
+    L55_W52 = 9
+    L65_W59 = 10
+    L65_W67 = 11
+    L75_W72 = 12
+    L75_W80 = 13
+    L85_W80 = 14
+    L85_W90 = 15
+
+class ADSB_TrackAngleHeading(IntEnum):
+    GND_TRACK_ANGLE = 0
+    HEADING      = 1
