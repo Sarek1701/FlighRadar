@@ -8,16 +8,16 @@ from math import floor, cos, acos, pi, atan2
 class ADSB_AIRCRAFT_IDENTIFICATION:
     def __init__(self, message: bytes):
         self.message = message
-        self.__type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
-        self.__CA = message[0] & 0x07
-        if self.__type_code == ADSB_typeCode.AIRCRAFT_IDENTIFICATION1:
+        self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+        self._CA = message[0] & 0x07
+        if self._type_code == ADSB_typeCode.AIRCRAFT_IDENTIFICATION1:
             self.category = ADSB_Category(0)
-        elif self.__CA == 0:
+        elif self._CA == 0:
             self.category = ADSB_Category(1)
         else:
             try:
                 self.category = ADSB_Category(
-                    self.__type_code*10 + self.__CA)
+                    self._type_code*10 + self._CA)
             except ValueError:
                 self.category = ADSB_Category(1)
 
@@ -55,7 +55,7 @@ class ADSB_POSITION:
         self._cpr_longitude = ((message[4] & 0x01) << 16 | (
             message[5] & 0xFF) << 8 | (message[6] & 0xFF))
 
-    def compute_position(self, reference_position: tuple[float, float], surface: bool = False) -> None:
+    def _compute_position(self, reference_position: tuple[float, float], surface: bool = False) -> None:
         Nz = 15
         if surface:
             area_width = 90
@@ -102,10 +102,10 @@ class ADSB_AIRBORNE_POSITION(ADSB_POSITION):
         self.single_antenna = (message[0] & 0x01) == 1
         # 12 bits à partir du deuxième octet et 4 bits du troisième octet
         self._raw_altitude = message[1] << 4 | message[2] >> 4
-        self.compute_position(reference_position)
-        self.compute_altitude()
+        self._compute_position(reference_position)
+        self._compute_altitude()
 
-    def compute_altitude(self) -> None:
+    def _compute_altitude(self) -> None:
         if self.altitude_reference == ADSB_AltitudeReference.BAROMETRIC:
             q = self._raw_altitude & 0x10 != 0
             altitude_bits = ((self._raw_altitude >> 5) << 4) | (
@@ -129,7 +129,7 @@ class ADSB_AIRBORNE_POSITION(ADSB_POSITION):
 class ADSB_SURFACE_POSITION(ADSB_POSITION):
     def __init__(self, message: bytes, reference_position: tuple[float, float] = LFRB):
         super().__init__(message)
-        self.compute_position(reference_position, surface=True)
+        self._compute_position(reference_position, surface=True)
         # 3 bits dans le premier octet, 4 dans le deuxième octet
         movement = (message[0] & 0x07) << 4 | (message[1] & 0xF0) >> 4
         # 1 bit dans le deuxième octet
@@ -179,14 +179,14 @@ class ADSB_SURFACE_POSITION(ADSB_POSITION):
 class ADSB_AIRBORNE_VELOCITY:
     def __init__(self, message: bytes):
         self.message = message
-        self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
-        if self.type_code != ADSB_typeCode.AIRBORNE_VELOCITY:
+        self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+        if self._type_code != ADSB_typeCode.AIRBORNE_VELOCITY:
             raise ValueError("Invalid type code for AIRBORNE_VELOCITY")
 
         self.subtype = (message[0] & 0x07)
         self.intent_change = (message[1] & 0x80) != 0
         self.ifr_capable = (message[1] & 0x40) != 0
-        self.navigation_uncertainty_category = (message[1] & 0x38) >> 3
+        self.NUCr = (message[1] & 0x38) >> 3
 
         if self.subtype == 1 or self.subtype == 2:
             resolution = 1 if self.subtype == 1 else 4
@@ -250,7 +250,7 @@ class ADSB_AIRBORNE_VELOCITY:
             self.gnss_baro_diff_available = True
 
     def __str__(self):
-        return f"Subtype: {self.subtype}, Intent Change: {self.intent_change}, IFR Capable: {self.ifr_capable}, Navigation Uncertainty Category: {self.navigation_uncertainty_category}, Ground Speed: {self.ground_speed}, Course Over Ground: {self.course_over_ground}, Magnetic Heading: {self.magnetic_heading}, Air Speed: {self.air_speed}, Vertical Rate Source: {self.vertical_rate_source.name}, Vertical Speed: {self.vertical_speed}, GNSS Baro Diff: {self.gnss_baro_diff}"
+        return f"Subtype: {self.subtype}, Intent Change: {self.intent_change}, IFR Capable: {self.ifr_capable}, Navigation Uncertainty Category: {self.NUCr}, Ground Speed: {self.ground_speed}, Course Over Ground: {self.course_over_ground}, Magnetic Heading: {self.magnetic_heading}, Air Speed: {self.air_speed}, Vertical Rate Source: {self.vertical_rate_source.name}, Vertical Speed: {self.vertical_speed}, GNSS Baro Diff: {self.gnss_baro_diff}"
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -259,8 +259,8 @@ class ADSB_AIRBORNE_VELOCITY:
 class ADSB_AIRCRAFT_OPERATION_STATUS:
     def __init__(self, message: bytes):
         self.message = message
-        self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
-        if self.type_code != ADSB_typeCode.AIRCRAFT_OPERATION_STATUS:
+        self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+        if self._type_code != ADSB_typeCode.AIRCRAFT_OPERATION_STATUS:
             raise ValueError("Invalid type code for AIRCRAFT_OPERATION_STATUS")
 
         self.subtype = ADSB_OpStatusType(message[0] & 0x07)
@@ -335,9 +335,9 @@ class ADSB_AIRCRAFT_OPERATION_STATUS:
 class ADSB_AIRCRAFT_STATUS:
     def __init__(self, message: bytes):
         self.message = message
-        self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+        self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
 
-        if self.type_code != ADSB_typeCode.AIRCRAFT_STATUS:
+        if self._type_code != ADSB_typeCode.AIRCRAFT_STATUS:
             raise ValueError("Invalid type code for AIRCRAFT_STATUS")
 
         self.subtype = ADSB_AircraftStatusType(message[0] & 0x07)
@@ -368,8 +368,8 @@ class ADSB_AIRCRAFT_STATUS:
 class ADSB_TARGET_STATE_AND_STATUS:
     def __init__(self, message: bytes):
         self.message = message
-        self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
-        if self.type_code != ADSB_typeCode.TARGET_STATE_AND_STATUS:
+        self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+        if self._type_code != ADSB_typeCode.TARGET_STATE_AND_STATUS:
             raise ValueError("Invalid type code for TARGET_STATE_AND_STATUS")
 
         self.subtype = (message[0] & 0x06) >> 1
@@ -416,7 +416,14 @@ class ADSB_TARGET_STATE_AND_STATUS:
         self.auto_modes_valid = self.auto_modes.FCU_MODE_BIT
 
 
+class ADSB_RESERVED:
+    def __init__(self, message: bytes):
+        self.message = message
+        self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+
 # Classe pour représenter un message ADS-B complet (champ ME), avec décodage du type de message et des données associées
+
+
 class ADSB_message():
     def __init__(self, message: bytes) -> None:
         self.message = message
@@ -443,7 +450,7 @@ class ADSB_message():
             self.data = ADSB_TARGET_STATE_AND_STATUS(message)
             self.type_code_reduced = ADSB_typeCodeReduced.TARGET_STATE_AND_STATUS
         else:
-            self.data = message[1:]
+            self.data = ADSB_RESERVED(message)
             self.type_code_reduced = ADSB_typeCodeReduced.RESERVED
 
     def __str__(self) -> str:

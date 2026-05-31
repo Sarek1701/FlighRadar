@@ -147,7 +147,7 @@ def test_airborne_velocity_subtype1():
     assert obj.subtype == 1
     assert obj.intent_change is False
     assert obj.ifr_capable is True
-    assert obj.navigation_uncertainty_category == 0
+    assert obj.NUCr == 0
     assert obj.air_speed_type == ADSB_AirspeedType.NOT_AVAILABLE
     assert obj.ground_speed is not None
     assert round(obj.ground_speed, 1) == 159.2
@@ -171,7 +171,7 @@ def test_airborne_velocity_subtype3():
     assert obj.subtype == 3
     assert obj.intent_change is False
     assert obj.ifr_capable is False
-    assert obj.navigation_uncertainty_category == 0
+    assert obj.NUCr == 0
     assert obj.air_speed_type == ADSB_AirspeedType.TRUE_AIRSPEED
     assert obj.ground_speed is None
     assert obj.course_over_ground is None
