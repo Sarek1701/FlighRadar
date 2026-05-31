@@ -309,11 +309,11 @@ class ADSB_AIRCRAFT_OPERATION_STATUS:
             self.gva = None
         self.sil = (message[6] & 0x30) >> 4
         bit53 = (message[6] & 0x08) >> 3
-        if self.subtype == ADSB_OpStatusType.AIRBORNE and self.version_number == 1:
-            self.baro_heading_integrity = bit53
+        if self.subtype == ADSB_OpStatusType.AIRBORNE:
+            self.baro_integrity = bit53
             self.track_angle_heading = None
-        elif self.subtype == ADSB_OpStatusType.SURFACE and self.version_number == 1:
-            self.baro_heading_integrity = None
+        elif self.subtype == ADSB_OpStatusType.SURFACE:
+            self.baro_integrity = None
             self.track_angle_heading = ADSB_TrackAngleHeading(bit53)
 
         self.horizontal_reference = ADSB_HorizontalReference(
@@ -326,7 +326,7 @@ class ADSB_AIRCRAFT_OPERATION_STATUS:
             self.SILSupp = None
 
     def __str__(self):
-        return f"Subtype: {self.subtype.name}, Airborne Capacity: {self.airborne_capacity}, Surface Capacity: {self.surface_capacity}, Length Width Code: {self.length_width_code}, Airborne OM: {self.airborne_om}, Surface OM: {self.surface_om}, Version Number: {self.version_number}, NICs: {self.NICs}, NICa: {self.NICa}, NACp: {self.NACp}, GVA: {self.gva}, SIL: {self.sil}, Baro Heading Integrity: {self.baro_heading_integrity if self.subtype == ADSB_OpStatusType.AIRBORNE and self.version_number == 1 else 'N/A'}, Track Angle Heading: {self.track_angle_heading if self.subtype == ADSB_OpStatusType.SURFACE and self.version_number == 1 else 'N/A'}, Horizontal Reference: {self.horizontal_reference.name}, SILSupp: {self.SILSupp if self.version_number == 2 else 'N/A'}"
+        return f"Subtype: {self.subtype.name}, Airborne Capacity: {self.airborne_capacity}, Surface Capacity: {self.surface_capacity}, Length Width Code: {self.length_width_code}, Airborne OM: {self.airborne_om}, Surface OM: {self.surface_om}, Version Number: {self.version_number}, NICs: {self.NICs}, NICa: {self.NICa}, NACp: {self.NACp}, GVA: {self.gva}, SIL: {self.sil}, Baro Integrity: {self.baro_integrity if self.subtype == ADSB_OpStatusType.AIRBORNE and self.version_number == 1 else 'N/A'}, Track Angle Heading: {self.track_angle_heading if self.subtype == ADSB_OpStatusType.SURFACE and self.version_number == 1 else 'N/A'}, Horizontal Reference: {self.horizontal_reference.name}, SILSupp: {self.SILSupp if self.version_number == 2 else 'N/A'}"
 
     def __repr__(self) -> str:
         return self.__str__()

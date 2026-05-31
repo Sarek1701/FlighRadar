@@ -8,6 +8,81 @@ def _hex_to_bytes(hex_str: str) -> bytes:
     """Helper to convert a hex string (no spaces) into bytes."""
     return bytes.fromhex(hex_str)
 
+def test_aircraft_operation_status_v1():
+    MSG_HEX = "F8D800060038B8"
+    msg = _hex_to_bytes(MSG_HEX)
+
+    obj = ADSB_AIRCRAFT_OPERATION_STATUS(msg)
+
+    assert obj.subtype == ADSB_OpStatusType.AIRBORNE
+    assert obj.surface_capacity is None
+    assert obj.length_width_code is None
+    assert obj.airborne_capacity is not None
+    assert obj.airborne_capacity.ACAS is True
+    assert obj.airborne_capacity.CDTI is True
+    assert obj.airborne_capacity.ARV is False
+    assert obj.airborne_capacity.TS is True
+    assert obj.airborne_capacity.TC is True
+    assert obj.airborne_capacity.UAT_IN is False
+    assert obj.airborne_capacity.POA is False
+    assert obj.airborne_capacity.B2_LOW is False
+    assert obj.airborne_capacity.NACV is False
+    assert obj.airborne_capacity.NIC_BARO is False
+    assert obj.airborne_capacity.SIL_SUP is False
+    assert obj.surface_om is None
+    assert obj.airborne_om is not None
+    assert obj.airborne_om.TCAS_RA_ACTIVE is False
+    assert obj.airborne_om.IDENT_SWITCH_ACTIVE is False
+    assert obj.airborne_om.ATC_SERVICES is False
+    assert obj.airborne_om.SINGLE_ANTENNA is True
+    assert obj.version_number == 1
+    assert obj.NICs == True
+    assert obj.NICa == None
+    assert obj.NACp == 8
+    assert obj.gva == 2
+    assert obj.sil == 3
+    assert obj.baro_integrity is not None
+    assert obj.baro_integrity == 1
+    assert obj.track_angle_heading == None
+    assert obj.horizontal_reference == ADSB_HorizontalReference.TRUE_NORTH
+    assert obj.SILSupp is None
+
+
+def test_aircraft_operation_status_v2():
+    MSG_HEX = "F9C80516145A3E"
+    msg = _hex_to_bytes(MSG_HEX)
+
+    obj = ADSB_AIRCRAFT_OPERATION_STATUS(msg)
+
+    assert obj.subtype == ADSB_OpStatusType.SURFACE
+    assert obj.airborne_capacity is None
+    assert obj.surface_capacity is not None
+    assert obj.surface_capacity.POA is True
+    assert obj.surface_capacity.CDTI is True
+    assert obj.surface_capacity.B2_LOW is False
+    assert obj.surface_capacity.UAT_IN is False
+    assert obj.surface_capacity.NACV is True
+    assert obj.surface_capacity.NIC_C is False
+    assert obj.length_width_code is not None
+    assert obj.length_width_code == ADSB_LengthWidthCode.L35_W38
+    assert obj.airborne_om is None
+    assert obj.surface_om is not None
+    assert obj.surface_om.IDENT_SWITCH_ACTIVE is True
+    assert obj.surface_om.SINGLE_ANTENNA is True
+    assert obj.version_number == 2
+    assert obj.NICs is None
+    assert obj.NICa is not None
+    assert obj.NICa == True
+    assert obj.NACp == 10
+    assert obj.gva is None
+    assert obj.sil == 3
+    assert obj.baro_integrity is None
+    assert obj.track_angle_heading is not None
+    assert obj.track_angle_heading == ADSB_TrackAngleHeading.HEADING
+    assert obj.horizontal_reference == ADSB_HorizontalReference.MAGNETIC_NORTH
+    assert obj.SILSupp is not None
+    assert obj.SILSupp == 1
+
 
 def test_airborne_velocity_subtype1():
     MSG_HEX = "99440994083817"
