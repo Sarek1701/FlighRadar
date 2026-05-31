@@ -336,19 +336,20 @@ class ADSB_AIRCRAFT_STATUS:
     def __init__(self, message: bytes):
         self.message = message
         self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
-        
+
         if self.type_code != ADSB_typeCode.AIRCRAFT_STATUS:
             raise ValueError("Invalid type code for AIRCRAFT_STATUS")
-        
+
         self.subtype = ADSB_AircraftStatusType(message[0] & 0x07)
-        
+
         if self.subtype not in (ADSB_AircraftStatusType.EMERGENCY, ADSB_AircraftStatusType.TCAS_RA):
             raise ValueError("Invalid subtype for AIRCRAFT_STATUS")
-        
+
         if self.subtype == ADSB_AircraftStatusType.EMERGENCY:
-            self.emergency_state = ADSB_EmergencyState((message[1] & 0xE0) >> 5)
-            
-            mode_a_raw = (((message[1] & 0x1F) << 8)| message[2]) & 0x0FFF
+            self.emergency_state = ADSB_EmergencyState(
+                (message[1] & 0xE0) >> 5)
+
+            mode_a_raw = (((message[1] & 0x1F) << 8) | message[2]) & 0x0FFF
 
             a = (mode_a_raw >> 9) & 0x07
             b = (mode_a_raw >> 6) & 0x07
@@ -363,7 +364,56 @@ class ADSB_AIRCRAFT_STATUS:
             self.emergency_state = None
             self.squawk = None
 
-        
+
+class ADSB_TARGET_STATE_AND_STATUS:
+    def __init__(self, message: bytes):
+        self.message = message
+        self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+        if self.type_code != ADSB_typeCode.TARGET_STATE_AND_STATUS:
+            raise ValueError("Invalid type code for TARGET_STATE_AND_STATUS")
+
+        self.subtype = (message[0] & 0x06) >> 1
+        if self.subtype != 1:
+            raise NotImplementedError(
+                "Subtype 2 (DO_260A) for TARGET_STATE_AND_STATUS is not implemented yet")
+        self.SILSupp = (message[0] & 0x01) == 1
+        altitude_type = (message[1] & 0x80) >> 7
+        altitude = ((message[1] & 0x7F) << 5) | ((message[2] & 0xF8) >> 3)
+
+        if altitude == 0:
+            self.fcu_altitude = None
+            self.fms_altitude = None
+        elif altitude_type == 0:  # FCU
+            self.fcu_altitude = (altitude-1) * 32
+            self.fms_altitude = None
+        else:  # FMS
+            self.fms_altitude = (altitude-1) * 32
+            self.fcu_altitude = None
+
+        pressure_setting = ((message[2] & 0x07) <<
+                            6 | (message[3] & 0xFC) >> 2)
+        if pressure_setting == 0:
+            self.pressure_setting = None
+        else:
+            self.pressure_setting = (pressure_setting-1) * 0.8 + 800
+
+        self.selected_heading_valid = ((message[3] & 0x02) >> 1) == 1
+        selected_heading_negative = (message[3] & 0x01) == 1
+        selected_heading = message[4]
+        if self.selected_heading_valid:
+            if selected_heading_negative:
+                self.selected_heading = selected_heading * 0.703125 + 180
+            else:
+                self.selected_heading = selected_heading * 0.703125
+        else:
+            self.selected_heading = None
+
+        self.NACp = (message[5] & 0xF0) >> 4
+        self.NICb = (message[5] & 0x08) >> 3
+        self.sil = (message[5] & 0x06) >> 1
+        status = (message[5] & 0x03) << 5 | (message[6] & 0xF8) >> 3
+        self.auto_modes = ADSB_TargetStateAndStatusModes(status)
+        self.auto_modes_valid = self.auto_modes.FCU_MODE_BIT
 
 
 # Classe pour représenter un message ADS-B complet (champ ME), avec décodage du type de message et des données associées
@@ -389,6 +439,9 @@ class ADSB_message():
         elif self.type_code == ADSB_typeCode.AIRCRAFT_STATUS:
             self.data = ADSB_AIRCRAFT_STATUS(message)
             self.type_code_reduced = ADSB_typeCodeReduced.AIRCRAFT_STATUS
+        elif self.type_code == ADSB_typeCode.TARGET_STATE_AND_STATUS:
+            self.data = ADSB_TARGET_STATE_AND_STATUS(message)
+            self.type_code_reduced = ADSB_typeCodeReduced.TARGET_STATE_AND_STATUS
         else:
             self.data = message[1:]
             self.type_code_reduced = ADSB_typeCodeReduced.RESERVED

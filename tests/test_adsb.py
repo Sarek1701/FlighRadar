@@ -8,6 +8,33 @@ def _hex_to_bytes(hex_str: str) -> bytes:
     """Helper to convert a hex string (no spaces) into bytes."""
     return bytes.fromhex(hex_str)
 
+
+def test_target_state_and_status():
+    MSG_HEX = "EA25249B5CAB88"
+    msg = _hex_to_bytes(MSG_HEX)
+
+    obj = ADSB_TARGET_STATE_AND_STATUS(msg)
+    assert obj.subtype == 1
+    assert obj.SILSupp == 0
+    assert obj.fcu_altitude == 37984
+    assert obj.fms_altitude is None
+    assert obj.pressure_setting is not None
+    assert round(obj.pressure_setting, 1) == 1034.4
+    assert obj.selected_heading_valid is True
+    assert obj.selected_heading
+    assert round(obj.selected_heading, 2) == 244.69
+    assert obj.NACp == 10
+    assert obj.NICb == 1
+    assert obj.sil == 1
+    assert obj.auto_modes_valid is True
+    assert obj.auto_modes.FCU_MODE_BIT is True
+    assert obj.auto_modes.AUTOPILOT_ENGAGED is True
+    assert obj.auto_modes.VNAV_ENGAGED is True
+    assert obj.auto_modes.ALT_HOLD_MODE is False
+    assert obj.auto_modes.APPROACH_MODE is False
+    assert obj.auto_modes.TCAS_OP is True
+
+
 def test_aircraft_status_emergency():
     MSG_HEX = "E12FC000000000"
     msg = _hex_to_bytes(MSG_HEX)
@@ -21,6 +48,7 @@ def test_aircraft_status_emergency():
     assert obj.squawk == "7700"
     assert obj.tcas is None  # Example: from mode-s.org
 
+
 def test_aircraft_status_tacs():
     MSG_HEX = "E2A5C3F07D1284"
     msg = _hex_to_bytes(MSG_HEX)
@@ -32,6 +60,7 @@ def test_aircraft_status_tacs():
     assert obj.squawk is None
     assert obj.tcas is not None
     assert obj.tcas == _hex_to_bytes(MSG_HEX[2:])  # Example: from mode-s.org
+
 
 def test_aircraft_operation_status_v1():
     MSG_HEX = "F8D800060038B8"
@@ -132,6 +161,7 @@ def test_airborne_velocity_subtype1():
     assert obj.gnss_baro_diff == 550
     assert obj.gnss_baro_diff_available is True
 
+
 def test_airborne_velocity_subtype3():
     MSG_HEX = "9B06B6AF189400"
     msg = _hex_to_bytes(MSG_HEX)
@@ -154,6 +184,8 @@ def test_airborne_velocity_subtype3():
     assert obj.vertical_speed == -2304
     assert obj.gnss_baro_diff == 0
     assert obj.gnss_baro_diff_available is False
+
+
 def test_airborne_position_barometric():
     MSG_HEX = "58C382D690C8AC"
     REFERENCE_POSITION = (52.258, 3.918)  # Example: from mode-s.org
@@ -179,6 +211,7 @@ def test_airborne_position_gnss():
     assert round(obj.latitude, 5) == 52.25720
     assert round(obj.longitude, 5) == 3.91937
 
+
 def test_airborne_position_invalid_type_raises():
     MSG_HEX = "10C382D690C8AC"  # Type code 2 (not airborne position)
     msg = _hex_to_bytes(MSG_HEX)
@@ -187,6 +220,8 @@ def test_airborne_position_invalid_type_raises():
         ADSB_AIRBORNE_POSITION(msg)
 
 # AIRCRAFT IDENTIFICATION TESTS
+
+
 def test_aircraft_identification():
     MSG_HEX = "25046D38DF6820"
     msg = _hex_to_bytes(MSG_HEX)
@@ -233,7 +268,7 @@ def test_adsb_frame():
     assert obj.valid is True
     assert obj.message.type_code == ADSB_typeCode.SURFACE_POSITION3
 
-    
+
 def test_adsb_frame_invalid_crc():
     FRAME_HEX = "8C4841753A9A153237AEF0F275B0"
     frame = _hex_to_bytes(FRAME_HEX)

@@ -274,6 +274,7 @@ class ADSB_TrackAngleHeading(IntEnum):
     GND_TRACK_ANGLE = 0
     HEADING = 1
 
+
 class ADSB_AircraftStatusType(IntEnum):
     RESERVED1 = 0
     EMERGENCY = 1
@@ -294,3 +295,36 @@ class ADSB_EmergencyState(IntEnum):
     UNLAWFUL_INTERFERENCE = 5
     DOWNED_AIRCRAFT = 6
     RESERVED = 7
+
+
+class ADSB_TargetStateAndStatusModes():
+    def __init__(self, value: int):
+        self.value = value
+
+    @property
+    def FCU_MODE_BIT(self) -> bool:
+        return bool(self.value & (1 << 6))
+
+    @property
+    def AUTOPILOT_ENGAGED(self) -> bool:
+        return bool(self.value & (1 << 5))
+
+    @property
+    def VNAV_ENGAGED(self) -> bool:
+        return bool(self.value & (1 << 4))
+
+    @property
+    def ALT_HOLD_MODE(self) -> bool:
+        return bool(self.value & (1 << 3))
+
+    @property
+    def APPROACH_MODE(self) -> bool:
+        return bool(self.value & (1 << 2))
+
+    @property
+    def ADSR_FLAG(self) -> bool:
+        return bool(self.value & (1 << 1))
+
+    @property
+    def TCAS_OP(self) -> bool:
+        return bool(self.value & (1 << 0))
