@@ -46,13 +46,13 @@ class ADSB_POSITION:
         self.message = message
         self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
         self.time = message[2] >> 3 & 0x01 == 1  # 1 bit du troisième octet
-        self.cpr_format = ADSB_CPRFormat(
+        self._cpr_format = ADSB_CPRFormat(
             message[2] >> 2 & 0x01)  # 1 bit du troisième octet
         # 2 octets du troisième octet, 8 octets du quatrième octet et 7 octets du cinquième octet
-        self.cpr_latitude = ((message[2] & 0x3) << 15 | (
+        self._cpr_latitude = ((message[2] & 0x3) << 15 | (
             message[3] & 0xFF) << 7 | (message[4] & 0xFE) >> 1)
         # 1 octet du cinquième octet, 8 octets du sixième octet et 8 octets du septième octet
-        self.cpr_longitude = ((message[4] & 0x01) << 16 | (
+        self._cpr_longitude = ((message[4] & 0x01) << 16 | (
             message[5] & 0xFF) << 8 | (message[6] & 0xFF))
 
     def compute_position(self, reference_position: tuple[float, float], surface: bool = False) -> None:
@@ -62,10 +62,10 @@ class ADSB_POSITION:
         else:
             area_width = 360
         # Latitude
-        dLat = area_width / (4 * Nz - self.cpr_format)
+        dLat = area_width / (4 * Nz - self._cpr_format)
         j = floor(reference_position[0] / dLat) + floor(
-            0.5 + (reference_position[0] % dLat) / dLat - self.cpr_latitude / (2**17))
-        self.latitude = dLat * (j + self.cpr_latitude / (2**17))
+            0.5 + (reference_position[0] % dLat) / dLat - self._cpr_latitude / (2**17))
+        self.latitude = dLat * (j + self._cpr_latitude / (2**17))
 
         # Longitude
         def NL(lat: float) -> int:
@@ -81,10 +81,10 @@ class ADSB_POSITION:
                 c = a / (b**2)
                 return floor(2 * pi / acos(1 - c))
 
-        dlon = area_width / max(NL(self.latitude) - self.cpr_format, 1)
+        dlon = area_width / max(NL(self.latitude) - self._cpr_format, 1)
         m = floor(reference_position[1] / dlon) + floor(
-            0.5 + (reference_position[1] % dlon) / dlon - self.cpr_longitude / (2**17))
-        self.longitude = dlon * (m + self.cpr_longitude / (2**17))
+            0.5 + (reference_position[1] % dlon) / dlon - self._cpr_longitude / (2**17))
+        self.longitude = dlon * (m + self._cpr_longitude / (2**17))
 
 
 class ADSB_AIRBORNE_POSITION(ADSB_POSITION):
@@ -101,26 +101,26 @@ class ADSB_AIRBORNE_POSITION(ADSB_POSITION):
         # 1 bit dans le premier octet
         self.single_antenna = (message[0] & 0x01) == 1
         # 12 bits à partir du deuxième octet et 4 bits du troisième octet
-        self.raw_altitude = message[1] << 4 | message[2] >> 4
+        self._raw_altitude = message[1] << 4 | message[2] >> 4
         self.compute_position(reference_position)
         self.compute_altitude()
 
     def compute_altitude(self) -> None:
         if self.altitude_reference == ADSB_AltitudeReference.BAROMETRIC:
-            q = self.raw_altitude & 0x10 != 0
-            altitude_bits = ((self.raw_altitude >> 5) << 4) | (
-                self.raw_altitude & 0x0F)
+            q = self._raw_altitude & 0x10 != 0
+            altitude_bits = ((self._raw_altitude >> 5) << 4) | (
+                self._raw_altitude & 0x0F)
             if q:
                 self.altitude = altitude_bits * 25 - 1000
             else:
                 self.altitude = altitude_bits * 100 - 1000
         elif self.altitude_reference == ADSB_AltitudeReference.GNSS:
-            self.altitude = self.raw_altitude * 3.280839895
+            self.altitude = self._raw_altitude * 3.280839895
         else:
             raise ValueError("Invalid altitude reference")
 
     def __str__(self):
-        return f"Altitude Reference: {self.altitude_reference.name}, Surveillance Status: {self.surveillance_status.name}, Single Antenna: {self.single_antenna}, Altitude: {self.altitude}, Time: {self.time}, CPR Format: {self.cpr_format.name}, CPR Latitude: {self.cpr_latitude}, CPR Longitude: {self.cpr_longitude}, Computed Latitude: {self.latitude}, Computed Longitude: {self.longitude}"
+        return f"Altitude Reference: {self.altitude_reference.name}, Surveillance Status: {self.surveillance_status.name}, Single Antenna: {self.single_antenna}, Altitude: {self.altitude}, Time: {self.time}, Computed Latitude: {self.latitude}, Computed Longitude: {self.longitude}"
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -170,7 +170,7 @@ class ADSB_SURFACE_POSITION(ADSB_POSITION):
             self.ground_speed = 0
 
     def __str__(self):
-        return f"Ground Speed Type: {self.ground_speed_type.name}, Ground Speed: {self.ground_speed} knots, Ground Track Valid: {self.ground_track_valid}, Ground Track: {self.ground_track} degrees, Time: {self.time}, CPR Format: {self.cpr_format.name}, CPR Latitude: {self.cpr_latitude}, CPR Longitude: {self.cpr_longitude}, Computed Latitude: {self.latitude}, Computed Longitude: {self.longitude}"
+        return f"Ground Speed Type: {self.ground_speed_type.name}, Ground Speed: {self.ground_speed} knots, Ground Track Valid: {self.ground_track_valid}, Ground Track: {self.ground_track} degrees, Time: {self.time}, Computed Latitude: {self.latitude}, Computed Longitude: {self.longitude}"
 
     def __repr__(self) -> str:
         return self.__str__()
