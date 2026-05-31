@@ -8,6 +8,31 @@ def _hex_to_bytes(hex_str: str) -> bytes:
     """Helper to convert a hex string (no spaces) into bytes."""
     return bytes.fromhex(hex_str)
 
+def test_aircraft_status_emergency():
+    MSG_HEX = "E12FC000000000"
+    msg = _hex_to_bytes(MSG_HEX)
+
+    obj = ADSB_AIRCRAFT_STATUS(msg)
+
+    assert obj.subtype == ADSB_AircraftStatusType.EMERGENCY
+    assert obj.emergency_state is not None
+    assert obj.emergency_state == ADSB_EmergencyState.GENERAL_EMERGENCY
+    assert obj.squawk is not None
+    assert obj.squawk == "7700"
+    assert obj.tcas is None  # Example: from mode-s.org
+
+def test_aircraft_status_tacs():
+    MSG_HEX = "E2A5C3F07D1284"
+    msg = _hex_to_bytes(MSG_HEX)
+
+    obj = ADSB_AIRCRAFT_STATUS(msg)
+
+    assert obj.subtype == ADSB_AircraftStatusType.TCAS_RA
+    assert obj.emergency_state is None
+    assert obj.squawk is None
+    assert obj.tcas is not None
+    assert obj.tcas == _hex_to_bytes(MSG_HEX[2:])  # Example: from mode-s.org
+
 def test_aircraft_operation_status_v1():
     MSG_HEX = "F8D800060038B8"
     msg = _hex_to_bytes(MSG_HEX)

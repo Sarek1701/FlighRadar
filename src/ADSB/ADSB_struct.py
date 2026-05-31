@@ -332,6 +332,40 @@ class ADSB_AIRCRAFT_OPERATION_STATUS:
         return self.__str__()
 
 
+class ADSB_AIRCRAFT_STATUS:
+    def __init__(self, message: bytes):
+        self.message = message
+        self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
+        
+        if self.type_code != ADSB_typeCode.AIRCRAFT_STATUS:
+            raise ValueError("Invalid type code for AIRCRAFT_STATUS")
+        
+        self.subtype = ADSB_AircraftStatusType(message[0] & 0x07)
+        
+        if self.subtype not in (ADSB_AircraftStatusType.EMERGENCY, ADSB_AircraftStatusType.TCAS_RA):
+            raise ValueError("Invalid subtype for AIRCRAFT_STATUS")
+        
+        if self.subtype == ADSB_AircraftStatusType.EMERGENCY:
+            self.emergency_state = ADSB_EmergencyState((message[1] & 0xE0) >> 5)
+            
+            mode_a_raw = (((message[1] & 0x1F) << 8)| message[2]) & 0x0FFF
+
+            a = (mode_a_raw >> 9) & 0x07
+            b = (mode_a_raw >> 6) & 0x07
+            c = (mode_a_raw >> 3) & 0x07
+            d = mode_a_raw & 0x07
+
+            self.squawk = f"{a}{b}{c}{d}"
+
+            self.tcas = None
+        elif self.subtype == ADSB_AircraftStatusType.TCAS_RA:
+            self.tcas = message[1:]
+            self.emergency_state = None
+            self.squawk = None
+
+        
+
+
 # Classe pour représenter un message ADS-B complet (champ ME), avec décodage du type de message et des données associées
 class ADSB_message():
     def __init__(self, message: bytes) -> None:
@@ -351,6 +385,9 @@ class ADSB_message():
             self.type_code_reduced = ADSB_typeCodeReduced.AIRBORNE_VELOCITY
         elif self.type_code == ADSB_typeCode.AIRCRAFT_OPERATION_STATUS:
             self.data = ADSB_AIRCRAFT_OPERATION_STATUS(message)
+            self.type_code_reduced = ADSB_typeCodeReduced.AIRCRAFT_OPERATION_STATUS
+        elif self.type_code == ADSB_typeCode.AIRCRAFT_STATUS:
+            self.data = ADSB_AIRCRAFT_STATUS(message)
             self.type_code_reduced = ADSB_typeCodeReduced.AIRCRAFT_STATUS
         else:
             self.data = message[1:]

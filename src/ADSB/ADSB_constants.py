@@ -70,6 +70,7 @@ class ADSB_typeCodeReduced(IntEnum):
     AIRBORNE_VELOCITY = 4
     AIRCRAFT_STATUS = 5
     TARGET_STATE_AND_STATUS = 6
+    AIRCRAFT_OPERATION_STATUS = 7
 
 
 class ADSB_CPRFormat(IntEnum):
@@ -272,3 +273,24 @@ class ADSB_LengthWidthCode(IntEnum):
 class ADSB_TrackAngleHeading(IntEnum):
     GND_TRACK_ANGLE = 0
     HEADING = 1
+
+class ADSB_AircraftStatusType(IntEnum):
+    RESERVED1 = 0
+    EMERGENCY = 1
+    TCAS_RA = 2
+    RESERVED2 = 3
+    RESERVED3 = 4
+    RESERVED4 = 5
+    RESERVED5 = 6
+    RESERVED6 = 7
+
+
+class ADSB_EmergencyState(IntEnum):
+    NO_EMERGENCY = 0
+    GENERAL_EMERGENCY = 1
+    LIFEGUARD_MEDICAL = 2
+    MINIMUM_FUEL = 3
+    NO_COMMUNICATIONS = 4
+    UNLAWFUL_INTERFERENCE = 5
+    DOWNED_AIRCRAFT = 6
+    RESERVED = 7
