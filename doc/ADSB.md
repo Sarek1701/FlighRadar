@@ -1,9 +1,13 @@
-# ADS-B Structs Summary
+# ADS-B Structs Reference
 
-This document summarizes the classes defined in `src/ADSB/ADSB_struct.py`, the ADS-B message data they decode, and the key attributes exposed by each class.
+This document provides an accurate reference for the classes in `src/ADSB/ADSB_struct.py`. It lists the public, protected (single-underscore) and private/name-mangled (double-underscore) attributes with their Python types and short descriptions.
+
+Notes on underscores
+- Attributes starting with `__` (double underscore) are name-mangled by Python and are class-private.
+- Attributes starting with `_` (single underscore) are considered non-public / protected by convention.
 
 ## Overview
-The module defines classes for ADS-B message payloads and a complete ADS-B frame:
+Classes:
 - `ADSB_AIRCRAFT_IDENTIFICATION`
 - `ADSB_POSITION` (base class)
 - `ADSB_AIRBORNE_POSITION`
@@ -15,185 +19,177 @@ The module defines classes for ADS-B message payloads and a complete ADS-B frame
 - `ADSB_message`
 - `ADSB_frame`
 
-The `ADSB_message` class inspects the message type code and constructs the appropriate specialized decoder. `ADSB_frame` wraps a full 14-byte Mode S frame and validates its CRC.
+---
 
-## Class Summaries
-
-### `ADSB_AIRCRAFT_IDENTIFICATION`
-Decodes the aircraft identification message content.
+## `ADSB_AIRCRAFT_IDENTIFICATION`
+Decodes aircraft identification messages.
 
 Attributes:
-- `message`: raw 7-byte message payload
-- `__type_code`: decoded ADS-B type code
-- `__CA`: capability code
-- `category`: `ADSB_Category` enum describing aircraft category
-- `callsign`: decoded aircraft callsign string
+- `message`: `bytes` — raw 7-byte message payload
+- `_type_code`: `ADSB_typeCode` — decoded ADS-B type code (double-underscore, name-mangled)
+- `_CA`: `int` — capability code extracted from the message (double-underscore, name-mangled)
+- `category`: `ADSB_Category` — aircraft category enum
+- `callsign`: `str` — decoded aircraft callsign
 
 ---
 
-### `ADSB_POSITION`
-Base class for CPR-based position messages.
+## `ADSB_POSITION`
+Base class for CPR (Compact Position Reporting) position messages.
 
 Attributes:
-- `message`: raw message payload
-- `_type_code`: internal/protected decoded ADS-B type code (single underscore indicates non-public use)
-- `time`: odd/even frame flag
-- `_cpr_format`: `ADSB_CPRFormat` enum
-- `_cpr_latitude`: encoded CPR latitude field
-- `_cpr_longitude`: encoded CPR longitude field
-- `latitude`: decoded latitude (populated by `compute_position`)
-- `longitude`: decoded longitude (populated by `compute_position`)
+- `message`: `bytes` — raw 7-byte message payload
+- `_type_code`: `ADSB_typeCode` (protected) — decoded ADS-B type code (single underscore, non-public)
+- `time`: `bool` — odd/even frame flag used for CPR timestamp parity
+- `cpr_format`: `ADSB_CPRFormat` — CPR format enum (odd/even)
+- `cpr_latitude`: `int` — encoded CPR latitude value (integer bits)
+- `cpr_longitude`: `int` — encoded CPR longitude value (integer bits)
+- `latitude`: `float` — decoded geographic latitude (populated by `compute_position`)
+- `longitude`: `float` — decoded geographic longitude (populated by `compute_position`)
 
 Methods:
-- `compute_position(reference_position, surface=False)`: computes geographic position from CPR values and a reference position.
+- `compute_position(reference_position: tuple[float, float], surface: bool = False) -> None` — computes `latitude` and `longitude` from CPR fields using a reference position.
 
 ---
 
-### `ADSB_AIRBORNE_POSITION`
-Decodes airborne position information and extends `ADSB_POSITION`.
+## `ADSB_AIRBORNE_POSITION`
+Airborne position message (extends `ADSB_POSITION`).
 
 Attributes:
-- `altitude_reference`: `ADSB_AltitudeReference` enum (`BAROMETRIC` or `GNSS`)
-- `surveillance_status`: `ADSB_PositionSurveillanceStatus` enum
-- `single_antenna`: boolean flag for single antenna use
-- `_raw_altitude`: encoded altitude bits
-- `altitude`: decoded altitude value
-- `latitude`, `longitude`: inherited from `ADSB_POSITION`
+- `altitude_reference`: `ADSB_AltitudeReference` — `BAROMETRIC` or `GNSS`
+- `surveillance_status`: `ADSB_PositionSurveillanceStatus` — surveillance status enum
+- `single_antenna`: `bool` — single antenna indicator
+- `_raw_altitude`: `int` — encoded altitude bits from message
+- `altitude`: `float` — decoded altitude (feet when BAROMETRIC; meters converted when GNSS)
+- Inherited from `ADSB_POSITION`: `message`, `_type_code`, `time`, `cpr_format`, `cpr_latitude`, `cpr_longitude`, `latitude`, `longitude`
 
 Methods:
-- `compute_altitude()`: decodes `raw_altitude` using the selected altitude reference.
+- `compute_altitude() -> None` — decodes `raw_altitude` into `altitude` based on `altitude_reference`.
 
 ---
 
-### `ADSB_SURFACE_POSITION`
-Decodes surface position information and extends `ADSB_POSITION`.
+## `ADSB_SURFACE_POSITION`
+Surface position message (extends `ADSB_POSITION`).
 
 Attributes:
-- `ground_track_valid`: boolean indicating validity of ground track
-- `ground_track`: heading in degrees
-- `ground_speed_type`: `ADSB_GroundSpeedType` enum indicating validity or reserved state
-- `ground_speed`: speed in knots
-- `latitude`, `longitude`: inherited from `ADSB_POSITION`
+- `ground_track_valid`: `bool` — whether `ground_track` is valid
+- `ground_track`: `float` — ground track in degrees
+- `ground_speed_type`: `ADSB_GroundSpeedType` — enum describing ground speed validity/type
+- `ground_speed`: `float` — ground speed in knots
+- Inherited from `ADSB_POSITION`: `message`, `_type_code`, `time`, `cpr_format`, `cpr_latitude`, `cpr_longitude`, `latitude`, `longitude`
 
 ---
 
-### `ADSB_AIRBORNE_VELOCITY`
-Decodes airborne velocity messages.
+## `ADSB_AIRBORNE_VELOCITY`
+Airborne velocity message decoder.
 
 Attributes:
-- `message`: raw message payload
-- `type_code`: decoded ADS-B type code
-- `subtype`: velocity subtype
-- `intent_change`: intent change indicator
-- `ifr_capable`: IFR capability flag
-- `navigation_uncertainty_category`: numeric uncertainty category
-- `ground_speed`: computed ground speed (subtypes 1/2)
-- `course_over_ground`: computed heading over ground (subtypes 1/2)
-- `magnetic_heading`: magnetic heading (subtypes 3/4)
-- `air_speed`: airspeed value (subtypes 3/4)
-- `magnetic_heading_available`: boolean flag
-- `air_speed_type`: `ADSB_AirspeedType` enum
-- `vertical_rate_source`: `ADSB_VrSource` enum
-- `vertical_speed`: vertical speed in feet per minute
-- `gnss_baro_diff`: GNSS/Baro altitude difference
-- `gnss_baro_diff_available`: boolean flag
+- `message`: `bytes` — raw 7-byte message payload
+- `_type_code`: `ADSB_typeCode` — decoded message type code
+- `subtype`: `int` — velocity subtype (1..4)
+- `intent_change`: `bool` — intent change flag
+- `ifr_capable`: `bool` — IFR capable flag
+- `navigation_uncertainty_category`: `int` — numeric UNC category
+- `ground_speed`: `float | None` — ground speed (for subtypes 1/2) or `None`
+- `course_over_ground`: `float | None` — course (degrees) or `None`
+- `magnetic_heading`: `float | None` — magnetic heading (for subtypes 3/4) or `None`
+- `air_speed`: `float | None` — airspeed value (for subtypes 3/4) or `None`
+- `magnetic_heading_available`: `bool` — whether `magnetic_heading` is present
+- `air_speed_type`: `ADSB_AirspeedType` — airspeed type enum
+- `vertical_rate_source`: `ADSB_VrSource` — vertical rate source enum
+- `vertical_speed`: `int` — vertical speed (feet per minute, sign handled)
+- `gnss_baro_diff`: `int` — GNSS/Baro altitude difference when available
+- `gnss_baro_diff_available`: `bool` — whether `gnss_baro_diff` is available
 
 ---
 
-### `ADSB_AIRCRAFT_OPERATION_STATUS`
-Decodes aircraft operational status messages.
+## `ADSB_AIRCRAFT_OPERATION_STATUS`
+Aircraft operational status decoder.
 
 Attributes:
-- `message`: raw message payload
-- `type_code`: decoded ADS-B type code
-- `subtype`: `ADSB_OpStatusType` enum (`AIRBORNE` or `SURFACE`)
-- `airborne_capacity`: `ADSB_AirborneCapacity` enum (airborne subtype)
-- `surface_capacity`: `ADSB_SurfaceCapacity` enum (surface subtype)
-- `length_width_code`: `ADSB_LengthWidthCode` enum (surface subtype)
-- `airborne_om`: `ADSB_AirborneOperationalMode` enum (airborne subtype)
-- `surface_om`: `ADSB_SurfaceOperationalMode` enum (surface subtype)
-- `version_number`: version number
-- `NICs`: NIC-S indicator for version 1
-- `NICa`: NIC-A indicator for version 2
-- `NACp`: navigation accuracy category for position
-- `gva`: geometric vertical accuracy (airborne subtype)
-- `sil`: source integrity level
-- `baro_integrity`: barometric integrity flag (airborne subtype)
-- `track_angle_heading`: `ADSB_TrackAngleHeading` enum (surface subtype)
-- `horizontal_reference`: `ADSB_HorizontalReference` enum
-- `SILSupp`: supplemental SIL indicator for version 2
+- `message`: `bytes` — raw payload
+- `_type_code`: `ADSB_typeCode`
+- `subtype`: `ADSB_OpStatusType` — `AIRBORNE` or `SURFACE`
+- `airborne_capacity`: `ADSB_AirborneCapacity | None` — if airborne subtype
+- `surface_capacity`: `ADSB_SurfaceCapacity | None` — if surface subtype
+- `length_width_code`: `ADSB_LengthWidthCode | None` — surface-only
+- `airborne_om`: `ADSB_AirborneOperationalMode | None` — airborne-only
+- `surface_om`: `ADSB_SurfaceOperationalMode | None` — surface-only
+- `version_number`: `int` — version number parsed from message
+- `NICs`: `bool | None` — NIC-S indicator (version 1)
+- `NICa`: `bool | None` — NIC-A indicator (version 2)
+- `NACp`: `int` — navigation accuracy category for position
+- `gva`: `int | None` — geometric vertical accuracy (airborne only)
+- `sil`: `int` — source integrity level
+- `baro_integrity`: `int | None` — barometric integrity (airborne only)
+- `track_angle_heading`: `ADSB_TrackAngleHeading | None` — surface-only
+- `horizontal_reference`: `ADSB_HorizontalReference`
+- `SILSupp`: `int | None` — supplemental SIL (version 2)
 
 ---
 
-### `ADSB_AIRCRAFT_STATUS`
-Decodes aircraft status messages.
+## `ADSB_AIRCRAFT_STATUS`
+Aircraft status message decoder.
 
 Attributes:
-- `message`: raw message payload
-- `type_code`: decoded ADS-B type code
-- `subtype`: `ADSB_AircraftStatusType` enum (`EMERGENCY` or `TCAS_RA`)
-- `emergency_state`: `ADSB_EmergencyState` enum (emergency subtype)
-- `squawk`: four-digit squawk code string (emergency subtype)
-- `tcas`: raw TCAS RA payload bytes (TCAS_RA subtype)
+- `message`: `bytes`
+- `_type_code`: `ADSB_typeCode`
+- `subtype`: `ADSB_AircraftStatusType` (`EMERGENCY` or `TCAS_RA`)
+- `emergency_state`: `ADSB_EmergencyState | None` — emergency subtype
+- `squawk`: `str | None` — four-digit squawk (emergency subtype)
+- `tcas`: `bytes | None` — raw TCAS RA payload (TCAS_RA subtype)
 
 ---
 
-### `ADSB_TARGET_STATE_AND_STATUS`
-Decodes target state and status messages.
+## `ADSB_TARGET_STATE_AND_STATUS`
+Target state & status decoder.
 
 Attributes:
-- `message`: raw message payload
-- `type_code`: decoded ADS-B type code
-- `subtype`: target state subtype
-- `SILSupp`: supplemental SIL flag
-- `fcu_altitude`: FCU altitude in feet or `None`
-- `fms_altitude`: FMS altitude in feet or `None`
-- `pressure_setting`: pressure setting in hPa or `None`
-- `selected_heading_valid`: boolean indicator
-- `selected_heading`: selected heading in degrees or `None`
-- `NACp`: navigation accuracy category for position
-- `NICb`: NIC-B barometric integrity indicator
-- `sil`: source integrity level
-- `auto_modes`: `ADSB_TargetStateAndStatusModes` enum flags
-- `auto_modes_valid`: boolean indicating whether FCU mode bit is valid
+- `message`: `bytes`
+- `_type_code`: `ADSB_typeCode`
+- `subtype`: `int`
+- `SILSupp`: `bool`
+- `fcu_altitude`: `int | None` — FCU altitude in feet
+- `fms_altitude`: `int | None` — FMS altitude in feet
+- `pressure_setting`: `float | None` — pressure setting in hPa
+- `selected_heading_valid`: `bool`
+- `selected_heading`: `float | None` — selected heading degrees
+- `NACp`: `int`
+- `NICb`: `int`
+- `sil`: `int`
+- `auto_modes`: `ADSB_TargetStateAndStatusModes`
+- `auto_modes_valid`: `bool`
 
 ---
 
-### `ADSB_message`
-Wraps raw ADS-B message payloads and dispatches decoding.
+## `ADSB_message`
+Wraps the 7-byte ME payload and dispatches to the appropriate decoder.
 
 Attributes:
-- `message`: raw 7-byte message payload
-- `type_code`: decoded ADS-B type code
-- `data`: decoded object for the message type or raw payload for reserved types
-- `type_code_reduced`: `ADSB_typeCodeReduced` enum grouping the message class
+- `message`: `bytes` — raw 7-byte ME payload
+- `_type_code`: `ADSB_typeCode`
+- `data`: `object | bytes` — decoded object for known types or raw payload for reserved types
+- `type_code_reduced`: `ADSB_typeCodeReduced` — high-level grouping enum
 
 Behavior:
-- Selects the correct message decoder based on `type_code`.
-- Uses `ADSB_AIRBORNE_POSITION`, `ADSB_SURFACE_POSITION`, `ADSB_AIRBORNE_VELOCITY`, `ADSB_AIRCRAFT_OPERATION_STATUS`, `ADSB_AIRCRAFT_STATUS`, or `ADSB_TARGET_STATE_AND_STATUS`.
+- Chooses the correct decoder class by inspecting `type_code` and constructs it.
 
 ---
 
-### `ADSB_frame`
-Represents a full ADS-B Mode S frame and validates CRC.
+## `ADSB_frame`
+Full Mode S frame wrapper (14 bytes) with CRC validation.
 
 Attributes:
-- `frame`: full 14-byte frame bytes
-- `DF`: downlink format
-- `CA`: `ADSB_Capability` enum
-- `ICAO`: aircraft address as integer
-- `raw_message`: raw 7-byte ME field extracted from the frame
-- `message`: decoded `ADSB_message` object
-- `valid`: boolean indicating whether CRC matches
+- `frame`: `bytes` — full 14-byte frame
+- `DF`: `int` — downlink format (first 5 bits)
+- `CA`: `ADSB_Capability` — capability enum
+- `ICAO`: `int` — 24-bit ICAO address
+- `raw_message`: `bytes` — extracted 7-byte ME field
+- `message`: `ADSB_message` — decoded ME payload
+- `valid`: `bool` — CRC check result
 
 Methods:
-- `compute_crc()`: computes the 24-bit CRC for the frame using the ADS-B polynomial.
+- `compute_crc() -> int` — compute 24-bit CRC using ADS-B polynomial
 
 ---
 
-## Usage Notes
-- `ADSB_frame` expects exactly 14 bytes and will raise `ValueError` otherwise.
-- `ADSB_message` returns specialized objects for supported ADS-B type codes.
-- Position decoding in `ADSB_POSITION` and subclasses requires a `reference_position` for CPR decoding.
-- `ADSB_AIRBORNE_POSITION` and `ADSB_SURFACE_POSITION` compute latitude/longitude in `__init__`.
-- Reserved or unsupported type codes are stored as raw bytes in `ADSB_message.data`.
+If you want, I can also add brief examples showing how to instantiate each class and access typed attributes. Any further name changes to the code? I can keep the docs in sync.

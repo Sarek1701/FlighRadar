@@ -1,5 +1,3 @@
-
-from ADSB.ADSB_random import generate_adsb_frame
 from ADSB.ADSB_constants import *
 from math import floor, cos, acos, pi, atan2
 
@@ -496,16 +494,3 @@ class ADSB_frame:
 
     def __repr__(self) -> str:
         return self.__str__()
-
-
-def main():
-    print("FlightRadar started")
-
-    samples = [generate_adsb_frame() for _ in range(20)]
-    for sample in samples:
-        frame = ADSB_frame(sample)
-        print(frame)
-
-
-if __name__ == "__main__":
-    main()
