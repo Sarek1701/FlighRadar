@@ -5,6 +5,7 @@ from enum import IntEnum, IntFlag
 # Position de référence pour le calcul de la position à partir du format CPR à Paris
 LFRB = (52.258, 3.918)
 
+
 class ADSB_VrSource(IntEnum):
     GNSS = 0
     BARO = 1
@@ -14,6 +15,7 @@ class ADSB_AirspeedType(IntEnum):
     INDICATED_AIRSPEED = 0
     TRUE_AIRSPEED = 1
     NOT_AVAILABLE = 2
+
 
 class ADSB_Capability(IntEnum):
     LEVEL1 = 0
@@ -119,6 +121,7 @@ class ADSB_GroundSpeedType(IntEnum):
     RESERVED = 2
     VALID = 3
 
+
 class ADSB_OpStatusType(IntEnum):
     AIRBORNE = 0
     SURFACE = 1
@@ -129,45 +132,50 @@ class ADSB_OpStatusType(IntEnum):
     RESERVED5 = 6
     RESERVED6 = 7
 
+
 class ADSB_HorizontalReference(IntEnum):
     TRUE_NORTH = 0
     MAGNETIC_NORTH = 1
 
+
 class ADSB_AirborneCapacity(IntFlag):
     NONE = 0
-    ACAS      = 1 << 15
-    CDTI      = 1 << 14
-    ARV       = 1 << 13
-    TS        = 1 << 12
-    TC        = 1 << 11
-    UAT_IN    = 1 << 10
-    POA       = 1 << 9
-    B2_LOW    = 1 << 8
-    NACV      = 1 << 7
-    NIC_BARO  = 1 << 6
-    SIL_SUP   = 1 << 5
+    ACAS = 1 << 15
+    CDTI = 1 << 14
+    ARV = 1 << 13
+    TS = 1 << 12
+    TC = 1 << 11
+    UAT_IN = 1 << 10
+    POA = 1 << 9
+    B2_LOW = 1 << 8
+    NACV = 1 << 7
+    NIC_BARO = 1 << 6
+    SIL_SUP = 1 << 5
+
 
 class ADSB_AirborneOperationalMode(IntFlag):
     NONE = 0
-    TCAS_RA_ACTIVE      = 1 << 13
+    TCAS_RA_ACTIVE = 1 << 13
     IDENT_SWITCH_ACTIVE = 1 << 12
-    ATC_SERVICES        = 1 << 11
-    SINGLE_ANTENNA      = 1 << 10
+    ATC_SERVICES = 1 << 11
+    SINGLE_ANTENNA = 1 << 10
 
 
 class ADSB_SurfaceCapacity(IntFlag):
     NONE = 0
-    POA      = 1 << 11
-    CDTI     = 1 << 10
-    B2_LOW   = 1 << 9
-    UAT_IN   = 1 << 8
-    NACV     = 1 << 7
-    NIC_C    = 1 << 6
+    POA = 1 << 11
+    CDTI = 1 << 10
+    B2_LOW = 1 << 9
+    UAT_IN = 1 << 8
+    NACV = 1 << 7
+    NIC_C = 1 << 6
+
 
 class ADSB_SurfaceOperationalMode(IntFlag):
     NONE = 0
     IDENT_SWITCH_ACTIVE = 1 << 12
-    SINGLE_ANTENNA      = 1 << 10
+    SINGLE_ANTENNA = 1 << 10
+
 
 class ADSB_LengthWidthCode(IntEnum):
     NO_INFORMATION = 0
@@ -187,6 +195,7 @@ class ADSB_LengthWidthCode(IntEnum):
     L85_W80 = 14
     L85_W90 = 15
 
+
 class ADSB_TrackAngleHeading(IntEnum):
     GND_TRACK_ANGLE = 0
-    HEADING      = 1
+    HEADING = 1

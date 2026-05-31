@@ -108,7 +108,8 @@ class ADSB_AIRBORNE_POSITION(ADSB_POSITION):
     def compute_altitude(self) -> None:
         if self.altitude_reference == ADSB_AltitudeReference.BAROMETRIC:
             q = self.raw_altitude & 0x10 != 0
-            altitude_bits = ((self.raw_altitude >> 5) << 4) | (self.raw_altitude & 0x0F)
+            altitude_bits = ((self.raw_altitude >> 5) << 4) | (
+                self.raw_altitude & 0x0F)
             if q:
                 self.altitude = altitude_bits * 25 - 1000
             else:
@@ -145,7 +146,7 @@ class ADSB_SURFACE_POSITION(ADSB_POSITION):
             self.ground_speed = 0
         elif movement >= 2 and movement <= 8:
             self.ground_speed_type = ADSB_GroundSpeedType.VALID
-            self.ground_speed = (movement-2) * 0.125 +0.125
+            self.ground_speed = (movement-2) * 0.125 + 0.125
         elif movement >= 9 and movement <= 12:
             self.ground_speed_type = ADSB_GroundSpeedType.VALID
             self.ground_speed = (movement-9) * 0.25 + 1
@@ -157,11 +158,11 @@ class ADSB_SURFACE_POSITION(ADSB_POSITION):
             self.ground_speed = (movement-39) * 1 + 15
         elif movement >= 94 and movement <= 108:
             self.ground_speed_type = ADSB_GroundSpeedType.VALID
-            self.ground_speed = (movement-94) * 2 +70
+            self.ground_speed = (movement-94) * 2 + 70
         elif movement >= 109 and movement <= 123:
             self.ground_speed_type = ADSB_GroundSpeedType.VALID
             self.ground_speed = (movement-109) * 5 + 100
-        elif movement ==124:
+        elif movement == 124:
             self.ground_speed_type = ADSB_GroundSpeedType.VALID
             self.ground_speed = 175
         else:
@@ -181,34 +182,37 @@ class ADSB_AIRBORNE_VELOCITY:
         self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
         if self.type_code != ADSB_typeCode.AIRBORNE_VELOCITY:
             raise ValueError("Invalid type code for AIRBORNE_VELOCITY")
-        
+
         self.subtype = (message[0] & 0x07)
         self.intent_change = (message[1] & 0x80) != 0
         self.ifr_capable = (message[1] & 0x40) != 0
         self.navigation_uncertainty_category = (message[1] & 0x38) >> 3
-        
+
         if self.subtype == 1 or self.subtype == 2:
             resolution = 1 if self.subtype == 1 else 4
 
             velocity_to_west = message[1] & 0x04 != 0
-            ew_velocity = ((message[1] & 0x03) << 8) | message[2] 
-            east_velocity = (ew_velocity -1) * (-1 if velocity_to_west else 1) * resolution
+            ew_velocity = ((message[1] & 0x03) << 8) | message[2]
+            east_velocity = (ew_velocity - 1) * \
+                (-1 if velocity_to_west else 1) * resolution
 
             velocity_to_south = message[3] & 0x80 != 0
             ns_velocity = ((message[3] & 0x7F) << 3) | (message[4] & 0x70) >> 4
-            north_velocity = (ns_velocity-1) * (-1 if velocity_to_south else 1) * resolution
+            north_velocity = (ns_velocity-1) * \
+                (-1 if velocity_to_south else 1) * resolution
 
             self.ground_speed = (east_velocity**2 + north_velocity**2)**0.5
-            self.course_over_ground = ((180 / pi) * atan2(east_velocity, north_velocity) if self.ground_speed != 0 else 0) % 360
+            self.course_over_ground = (
+                (180 / pi) * atan2(east_velocity, north_velocity) if self.ground_speed != 0 else 0) % 360
 
             self.magnetic_heading = None
             self.air_speed = None
             self.magnetic_heading_available = False
             self.air_speed_type = ADSB_AirspeedType.NOT_AVAILABLE
-        
+
         elif self.subtype == 3 or self.subtype == 4:
             resolution = 1 if self.subtype == 3 else 4
-            
+
             self.magnetic_heading_available = message[1] & 0x04 != 0
 
             if self.magnetic_heading_available:
@@ -216,35 +220,33 @@ class ADSB_AIRBORNE_VELOCITY:
                 self.magnetic_heading = magnetic_heading_raw * 360 / 1024
             else:
                 self.magnetic_heading = None
-            
 
             self.air_speed_type = ADSB_AirspeedType((message[3] & 0x80) >> 7)
-            air_velocity = ((message[3] & 0x7F) << 3) | (message[4] & 0x60) >> 5
+            air_velocity = ((message[3] & 0x7F) << 3) | (
+                message[4] & 0x60) >> 5
             self.air_speed = (air_velocity-1) * resolution
 
             self.ground_speed = None
             self.course_over_ground = None
 
-        
         else:
             raise ValueError("Invalid subtype for AIRBORNE_VELOCITY")
-            
 
-        
-        
-        
         self.vertical_rate_source = ADSB_VrSource((message[4] & 0x08) >> 3)
-        vertical_speed = (message[4] & 0x04)  != 0
-        vertical_absolute_raw_rate = (message[4] & 0x07) << 5 | (message[5] & 0xFC) >> 2
-        self.vertical_speed = (1 if vertical_speed else -1) * (vertical_absolute_raw_rate -1)* 64
+        vertical_speed = (message[4] & 0x04) != 0
+        vertical_absolute_raw_rate = (
+            message[4] & 0x07) << 5 | (message[5] & 0xFC) >> 2
+        self.vertical_speed = (1 if vertical_speed else -1) * \
+            (vertical_absolute_raw_rate - 1) * 64
 
         gnss_baro_diff_up = (message[6] & 0x80) == 0
         gnss_baro_diff = message[6] & 0x7F
         if gnss_baro_diff == 0:
             self.gnss_baro_diff = 0
             self.gnss_baro_diff_available = False
-        else:   
-            self.gnss_baro_diff = (1 if gnss_baro_diff_up else -1) * (gnss_baro_diff -1) * 25
+        else:
+            self.gnss_baro_diff = (
+                1 if gnss_baro_diff_up else -1) * (gnss_baro_diff - 1) * 25
             self.gnss_baro_diff_available = True
 
     def __str__(self):
@@ -253,31 +255,35 @@ class ADSB_AIRBORNE_VELOCITY:
     def __repr__(self) -> str:
         return self.__str__()
 
+
 class ADSB_AIRCRAFT_OPERATION_STATUS:
     def __init__(self, message: bytes):
         self.message = message
         self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
         if self.type_code != ADSB_typeCode.AIRCRAFT_OPERATION_STATUS:
             raise ValueError("Invalid type code for AIRCRAFT_OPERATION_STATUS")
-        
+
         self.subtype = ADSB_OpStatusType(message[0] & 0x07)
         if self.subtype not in (ADSB_OpStatusType.AIRBORNE, ADSB_OpStatusType.SURFACE):
             raise ValueError("Invalid subtype for AIRCRAFT_OPERATION_STATUS")
-        
-        capacity_class = (message[1]<< 8) | message[2]
+
+        capacity_class = (message[1] << 8) | message[2]
         if self.subtype == ADSB_OpStatusType.AIRBORNE:
             self.airborne_capacity = ADSB_AirborneCapacity(capacity_class)
             self.surface_capacity = None
             self.length_width_code = None
         else:
-            self.surface_capacity = ADSB_SurfaceCapacity((capacity_class & 0xFFF0) >> 4)
-            self.length_width_code = ADSB_LengthWidthCode(capacity_class & 0x0F)
+            self.surface_capacity = ADSB_SurfaceCapacity(
+                (capacity_class & 0xFFF0) >> 4)
+            self.length_width_code = ADSB_LengthWidthCode(
+                capacity_class & 0x0F)
             self.airborne_capacity = None
 
-        operation_mode_codes = (message[3]<< 8) | message[4]
+        operation_mode_codes = (message[3] << 8) | message[4]
 
         if self.subtype == ADSB_OpStatusType.AIRBORNE:
-            self.airborne_om = ADSB_AirborneOperationalMode(operation_mode_codes)
+            self.airborne_om = ADSB_AirborneOperationalMode(
+                operation_mode_codes)
             self.surface_om = None
         else:
             self.surface_om = ADSB_SurfaceOperationalMode(operation_mode_codes)
@@ -289,12 +295,12 @@ class ADSB_AIRCRAFT_OPERATION_STATUS:
             self.NICs = nic
             self.NICa = None
         elif self.version_number == 2:
-                self.NICa = nic
-                self.NICs = None
+            self.NICa = nic
+            self.NICs = None
         else:
-            raise ValueError("Invalid version number for AIRCRAFT_OPERATION_STATUS")
+            raise ValueError(
+                "Invalid version number for AIRCRAFT_OPERATION_STATUS")
 
-        
         self.NACp = message[5] & 0x0F
         altitude_quality = (message[6] & 0xC0) >> 6
         if self.subtype == ADSB_OpStatusType.AIRBORNE:
@@ -310,19 +316,20 @@ class ADSB_AIRCRAFT_OPERATION_STATUS:
             self.baro_heading_integrity = None
             self.track_angle_heading = ADSB_TrackAngleHeading(bit53)
 
-        self.horizontal_reference= ADSB_HorizontalReference((message[6] & 0x04) >> 2)
+        self.horizontal_reference = ADSB_HorizontalReference(
+            (message[6] & 0x04) >> 2)
 
         silsupp = (message[6] & 0x02) >> 1
         if self.version_number == 2:
             self.SILSupp = silsupp
         else:
             self.SILSupp = None
-        
+
     def __str__(self):
         return f"Subtype: {self.subtype.name}, Airborne Capacity: {self.airborne_capacity}, Surface Capacity: {self.surface_capacity}, Length Width Code: {self.length_width_code}, Airborne OM: {self.airborne_om}, Surface OM: {self.surface_om}, Version Number: {self.version_number}, NICs: {self.NICs}, NICa: {self.NICa}, NACp: {self.NACp}, GVA: {self.gva}, SIL: {self.sil}, Baro Heading Integrity: {self.baro_heading_integrity if self.subtype == ADSB_OpStatusType.AIRBORNE and self.version_number == 1 else 'N/A'}, Track Angle Heading: {self.track_angle_heading if self.subtype == ADSB_OpStatusType.SURFACE and self.version_number == 1 else 'N/A'}, Horizontal Reference: {self.horizontal_reference.name}, SILSupp: {self.SILSupp if self.version_number == 2 else 'N/A'}"
+
     def __repr__(self) -> str:
         return self.__str__()
-
 
 
 # Classe pour représenter un message ADS-B complet (champ ME), avec décodage du type de message et des données associées
@@ -353,6 +360,8 @@ class ADSB_message():
         return self.__str__()
 
 # Classe pour représenter un message ADS-B complet (champs DF, CA, ICAO, ME, CRC), avec décodage du type de message et des données associées, ainsi que vérification du CRC
+
+
 class ADSB_frame:
     def __init__(self, frame: bytes):
         self.frame = frame
@@ -362,7 +371,7 @@ class ADSB_frame:
         self.CA = ADSB_Capability(frame[0] & 0x07)
         self.ICAO = (frame[1] << 16) | (frame[2] << 8) | frame[3]
         self.raw_message = frame[4:11]
-        crc = (self.frame[11] << 16) |        (self.frame[12] << 8)  |        self.frame[13]
+        crc = (self.frame[11] << 16) | (self.frame[12] << 8) | self.frame[13]
         self.message = ADSB_message(self.raw_message)
         self.valid = crc == self.compute_crc()
 
