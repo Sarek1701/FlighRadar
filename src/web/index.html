@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlightRadar Map</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@latest/ol.css" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #111318;
+      color: #f0f4f8;
+    }
+
+    body {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+    }
+
+    header,
+    footer {
+      padding: 12px 20px;
+      background: #15181d;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: none;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 0;
+      overflow: hidden;
+      gap: 1px;
+      background: #121519;
+    }
+
+    .sidebar {
+      background: #161b20;
+      color: #d8dee9;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: auto;
+      min-width: 280px;
+    }
+
+    .sidebar h2,
+    .sidebar h3 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+    }
+
+    .sidebar .panel {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 120px;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .radio-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      color: #d8dee9;
+      font-size: 0.95rem;
+    }
+
+    .radio-item input {
+      accent-color: #7dd3fc;
+    }
+
+    .map-wrapper {
+      position: relative;
+      overflow: hidden;
+      background: #0f1216;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-wrapper::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent 20%);
+    }
+
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-left: auto;
+    }
+
+    .utc-clock {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subtle {
+      color: #9ca3af;
+      font-size: 0.95rem;
+    }
+
+    a {
+      color: #7dd3fc;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        min-width: auto;
+        max-height: 240px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">FlightRadar</div>
+    <div class="header-right">
+      <div class="subtle">Dashboard prototype</div>
+      <div id="utc-clock" class="utc-clock subtle">UTC --:--:--</div>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <div class="panel">
+        <h2>Navigation</h2>
+        <p class="subtle">Placeholder for toggles, filters, and menus.</p>
+      </div>
+      <div class="panel">
+        <h3>Layers</h3>
+        <p class="subtle">Add layer controls here later.</p>
+      </div>
+      <div class="panel">
+        <h3>Base map</h3>
+        <div class="radio-group">
+          <label class="radio-item">
+            <input type="radio" name="base-map" value="dark" checked />
+            Dark map
+          </label>
+          <label class="radio-item">
+            <input type="radio" name="base-map" value="osm" />
+            OpenStreetMap
+          </label>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Info</h3>
+        <p class="subtle">Status, selections, and quick actions.</p>
+      </div>
+    </aside>
+
+    <section class="map-wrapper">
+      <div id="map"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="subtle">© FlightRadar</div>
+    <div class="subtle">Map data powered by OpenLayers</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/ol@latest/dist/ol.js"></script>
+  <script type="module" src="static/js/map/map.js"></script>
+  <script>
+    function updateUTCClock() {
+      const clock = document.getElementById('utc-clock');
+      if (!clock) return;
+      const now = new Date();
+      const iso = now.toISOString();
+      clock.textContent = 'UTC ' + iso.slice(0, 19).replace('T', ' ');
+    }
+
+    updateUTCClock();
+    setInterval(updateUTCClock, 1000);
+  </script>
+</body>
+</html>
