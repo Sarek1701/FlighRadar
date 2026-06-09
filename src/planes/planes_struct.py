@@ -114,3 +114,17 @@ class airplane():
         self.last_update = gmtime()
 
 
+class airplane_manager():
+    def __init__(self) -> None:
+        self.airplanes: dict[int, airplane] = {}
+
+    def update_from_adsb_frame(self, ads: ADSB_frame) -> None:
+        if not ads.valid:
+            return None
+        
+        icao = ads.ICAO
+        
+        if icao not in self.airplanes:
+            self.airplanes[icao] = airplane(icao=icao)
+        
+        self.airplanes[icao].update_from_adsb_frame(ads)
