@@ -1,4 +1,4 @@
-import pytest
+from pytest import raises # type: ignore
 
 from ADSB.ADSB_struct import *
 from ADSB.ADSB_constants import *
@@ -216,7 +216,7 @@ def test_airborne_position_invalid_type_raises():
     MSG_HEX = "10C382D690C8AC"  # Type code 2 (not airborne position)
     msg = _hex_to_bytes(MSG_HEX)
 
-    with pytest.raises(ValueError):
+    with raises(ValueError): # type: ignore
         ADSB_AIRBORNE_POSITION(msg)
 
 # AIRCRAFT IDENTIFICATION TESTS
