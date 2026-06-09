@@ -222,7 +222,7 @@ class ADSB_AIRBORNE_VELOCITY:
             self.air_speed_type = ADSB_AirspeedType((message[3] & 0x80) >> 7)
             air_velocity = ((message[3] & 0x7F) << 3) | (
                 message[4] & 0x60) >> 5
-            self.air_speed = (air_velocity-1) * resolution
+            self.air_speed = (air_velocity-1) * resolution * 1.0
 
             self.ground_speed = None
             self.course_over_ground = None
@@ -235,7 +235,7 @@ class ADSB_AIRBORNE_VELOCITY:
         vertical_absolute_raw_rate = (
             message[4] & 0x07) << 5 | (message[5] & 0xFC) >> 2
         self.vertical_speed = (1 if vertical_speed else -1) * \
-            (vertical_absolute_raw_rate - 1) * 64
+            (vertical_absolute_raw_rate - 1) * 64.0
 
         gnss_baro_diff_up = (message[6] & 0x80) == 0
         gnss_baro_diff = message[6] & 0x7F
