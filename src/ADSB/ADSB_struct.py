@@ -422,12 +422,19 @@ class ADSB_RESERVED:
         self.message = message
         self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
 
+
 # Classe pour représenter un message ADS-B complet (champ ME), avec décodage du type de message et des données associées
 
-
 class ADSB_message():
-    def __init__(self, message: bytes) -> None:
+    def __init__(self, message: bytes, force_reserve=False) -> None:
         self.message = message
+
+        if force_reserve:
+            self.data = ADSB_RESERVED(message)
+            self.type_code = ADSB_typeCode(0)
+            self.type_code_reduced = ADSB_typeCodeReduced.RESERVED
+            return
+
         self.type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
         if self.type_code in [ADSB_typeCode.AIRCRAFT_IDENTIFICATION1, ADSB_typeCode.AIRCRAFT_IDENTIFICATION2, ADSB_typeCode.AIRCRAFT_IDENTIFICATION3, ADSB_typeCode.AIRCRAFT_IDENTIFICATION4]:
             self.data = ADSB_AIRCRAFT_IDENTIFICATION(message)
@@ -466,20 +473,33 @@ class ADSB_message():
 class ADSB_frame:
     def __init__(self, frame: bytes):
         self.frame = frame
-        if len(frame) != 14:
-            raise ValueError("Frame must be 14 bytes long")
-        self.DF = (frame[0] >> 3) & 0x1F
-        self.CA = ADSB_Capability(frame[0] & 0x07)
-        self.ICAO = (frame[1] << 16) | (frame[2] << 8) | frame[3]
-        self.raw_message = frame[4:11]
-        crc = (self.frame[11] << 16) | (self.frame[12] << 8) | self.frame[13]
-        self.message = ADSB_message(self.raw_message)
-        self.valid = crc == self.compute_crc()
+        self.size = len(frame)
+        if self.size not in (7, 14):
+            raise ValueError("Frame must be 7 or 14 bytes long")
 
-    def compute_crc(self) -> int:
+        self.received_crc = (
+            self.frame[-3] << 16) | (self.frame[-2] << 8) | self.frame[-1]
+
+        self.DF = (frame[0] >> 3) & 0x1F
+
+        if self.size == 14:
+            self.CA = ADSB_Capability(frame[0] & 0x07)
+            self.ICAO = ((frame[1] << 16) | (frame[2] << 8) | frame[3])
+            self.raw_message = frame[4:-3]
+            self.message = ADSB_message(self.raw_message)
+        else:
+            self.CA = None
+            self.ICAO = self._compute_crc() ^ self.received_crc
+            self.raw_message = frame[2:-3]
+            # Short messages are not managed
+            self.message = ADSB_message(self.raw_message, force_reserve=True)
+        self._verify_crc()
+
+    def _compute_crc(self, ) -> int:
         MODES_POLY = 0xFFF409
         crc = 0
-        for byte in self.frame[:11]:
+        data = self.frame[:-3]
+        for byte in data:
 
             crc ^= (byte << 16)
 
@@ -492,8 +512,16 @@ class ADSB_frame:
 
         return crc
 
+    def _verify_crc(self) -> None:
+        computed = self._compute_crc()
+        if self.size == 14:
+            diff = computed ^ self.received_crc
+            self.valid = diff == 0
+        else:  # Cannot check CRC on short messages.
+            self.valid = self.ICAO != 0
+
     def __str__(self):
-        return f"DF: {self.DF}, CA: {self.CA.name}, ICAO: {self.ICAO:06X}, Message: {self.message}, CRC_checked: {self.valid}"
+        return f"DF: {self.DF}, CA: {self.CA.name if self.CA else None}, ICAO: {self.ICAO:06X}, Message: {self.message}, CRC_checked: {self.valid}"
 
     def __repr__(self) -> str:
         return self.__str__()

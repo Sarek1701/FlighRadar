@@ -29,6 +29,7 @@ class ADSB_Capability(IntEnum):
 
 
 class ADSB_typeCode(IntEnum):
+    RESERVED0 = 0
     AIRCRAFT_IDENTIFICATION1 = 1
     AIRCRAFT_IDENTIFICATION2 = 2
     AIRCRAFT_IDENTIFICATION3 = 3
