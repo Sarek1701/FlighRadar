@@ -371,9 +371,6 @@ class ADSB_TARGET_STATE_AND_STATUS:
             raise ValueError("Invalid type code for TARGET_STATE_AND_STATUS")
 
         self.subtype = (message[0] & 0x06) >> 1
-        if self.subtype != 1:
-            raise NotImplementedError(
-                "Subtype 2 (DO_260A) for TARGET_STATE_AND_STATUS is not implemented yet")
         self.SILSupp = (message[0] & 0x01) == 1
         altitude_type = (message[1] & 0x80) >> 7
         altitude = ((message[1] & 0x7F) << 5) | ((message[2] & 0xF8) >> 3)
@@ -409,12 +406,45 @@ class ADSB_TARGET_STATE_AND_STATUS:
         self.NACp = (message[5] & 0xF0) >> 4
         self.NICb = (message[5] & 0x08) >> 3
         self.sil = (message[5] & 0x06) >> 1
-        status = (message[5] & 0x03) << 5 | (message[6] & 0xF8) >> 3
+
+        if self.subtype == 1:
+            self._parse_automodes_st1()
+        else:
+            self._parse_automodes_st2()
+        
+
+    def _parse_automodes_st1(self):
+
+        status = (self.message[5] & 0x03) << 5 | (self.message[6] & 0xF8) >> 3
         self.auto_modes = ADSB_TargetStateAndStatusModes(status)
         self.auto_modes_valid = self.auto_modes.FCU_MODE_BIT
 
         if not self.auto_modes_valid:
             self.auto_modes = ADSB_TargetStateAndStatusModes(0)
+
+    def _parse_automodes_st2(self):
+        # Bits restants de message[5] : réservés (0x03) — ignorés
+        # message[6] bits 7..2 : autopilot, VNAV, alt_hold, approach, TCAS, LNAV
+        raw = (self.message[6] & 0xFC) >> 2
+        # bit 7 = FCU status (validité), absent en ST2 → on considère toujours valide
+        autopilot  = (raw >> 5) & 0x01
+        vnav       = (raw >> 4) & 0x01
+        alt_hold   = (raw >> 3) & 0x01
+        approach   = (raw >> 2) & 0x01
+        tcas       = (raw >> 1) & 0x01
+        lnav       = (raw >> 0) & 0x01
+        
+        # Reconstruit un champ compatible avec ADSB_TargetStateAndStatusModes
+        # en adaptant au mapping de tes flags existants
+        self.auto_modes = ADSB_TargetStateAndStatusModes.from_st2(
+            autopilot=autopilot,
+            vnav=vnav,
+            alt_hold=alt_hold,
+            approach=approach,
+            tcas=tcas,
+            lnav=lnav,
+        )
+        self.auto_modes_valid = True  # ST2 n'a pas de bit de validité FCU séparé
 
 
 class ADSB_RESERVED:
@@ -480,21 +510,26 @@ class ADSB_frame:
         self.received_crc = (
             self.frame[-3] << 16) | (self.frame[-2] << 8) | self.frame[-1]
 
-        self.DF = (frame[0] >> 3) & 0x1F
+        self.DF = (frame[0] >> 3) & 0x1F        
+        
 
         if self.size == 14:
             self.CA = ADSB_Capability(frame[0] & 0x07)
             self.ICAO = ((frame[1] << 16) | (frame[2] << 8) | frame[3])
             self.raw_message = frame[4:-3]
-            self.message = ADSB_message(self.raw_message)
+            self._verify_crc()  
+            if self.valid:
+                self.message = ADSB_message(self.raw_message)
+            else:
+                self.message = ADSB_message(self.raw_message, force_reserve=True)
         else:
             self.CA = None
             self.ICAO = self._compute_crc() ^ self.received_crc
             self.raw_message = frame[2:-3]
+            self._verify_crc()                      
             # Short messages are not managed
             self.message = ADSB_message(self.raw_message, force_reserve=True)
-        self._verify_crc()
-
+        
     def _compute_crc(self, ) -> int:
         MODES_POLY = 0xFFF409
         crc = 0

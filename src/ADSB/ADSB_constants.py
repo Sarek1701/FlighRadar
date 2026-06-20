@@ -3,7 +3,7 @@ from enum import IntEnum
 
 # LFRB = (48.4477, -4.4184) #Position de référence pour le calcul de la position à partir du format CPR à Brest
 # Position de référence pour le calcul de la position à partir du format CPR à Paris
-LFRB = (52.258, 3.918)
+LFRB = (48.4477, -4.4184)
 
 
 class ADSB_VrSource(IntEnum):
@@ -299,8 +299,28 @@ class ADSB_EmergencyState(IntEnum):
 
 
 class ADSB_TargetStateAndStatusModes():
-    def __init__(self, value: int):
+    def __init__(self, value: int, lnav: bool = False):
         self.value = value
+        self._lnav = lnav
+    
+    @classmethod
+    def from_st2(cls, autopilot: int, vnav: int, alt_hold: int, approach: int, tcas: int, lnav: int) -> "ADSB_TargetStateAndStatusModes":
+        """
+        ST2 n'a pas de FCU_MODE_BIT ni d'ADSR_FLAG.
+        On force FCU_MODE_BIT=1 (validité implicite) et ADSR_FLAG=0.
+        LNAV est stocké dans un attribut dédié, hors du champ value.
+        """
+        value = (
+            (1       << 6) |  # FCU_MODE_BIT forcé à True
+            (autopilot << 5) |
+            (vnav      << 4) |
+            (alt_hold  << 3) |
+            (approach  << 2) |
+            (0         << 1) |  # ADSR_FLAG absent en ST2
+            (tcas      << 0)
+        )
+        obj = cls(value, lnav = lnav==1)
+        return obj
 
     @property
     def FCU_MODE_BIT(self) -> bool:
@@ -329,3 +349,8 @@ class ADSB_TargetStateAndStatusModes():
     @property
     def TCAS_OP(self) -> bool:
         return bool(self.value & (1 << 0))
+    
+    @property
+    def LNAV_ENGAGED(self) -> bool:
+        """Présent uniquement en ST2, False par défaut en ST1."""
+        return self._lnav
