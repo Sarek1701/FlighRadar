@@ -266,6 +266,7 @@ def test_adsb_frame():
     assert obj.CA == ADSB_Capability.LEVEL2_GROUND
     assert obj.ICAO == 0x484175
     assert obj.valid is True
+    assert obj.message is not None
     assert obj.message.type_code == ADSB_typeCode.SURFACE_POSITION3
 
 
@@ -279,4 +280,17 @@ def test_adsb_frame_invalid_crc():
     assert obj.CA == ADSB_Capability.LEVEL2_GROUND
     assert obj.ICAO == 0x484175
     assert obj.valid is False
+    assert obj.message is not None
     assert obj.message.type_code == ADSB_typeCode.SURFACE_POSITION3
+
+def test_adsb_short_frame():
+    FRAME_HEX = "2800098F9F6D65"
+    frame = _hex_to_bytes(FRAME_HEX)
+
+    obj = ADSB_frame(frame)
+
+    assert obj.DF == 5
+    assert obj.CA == None
+    assert obj.ICAO == 0x39D2A3
+    assert obj.valid is True
+    assert isinstance(obj.message.data, ADSB_RESERVED)
