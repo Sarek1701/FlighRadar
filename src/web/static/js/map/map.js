@@ -1,36 +1,56 @@
 import { createAirportLayer } from "../layers/airport_layer.js";
 import { createGridLayer } from "../layers/grid_layer.js";
-import { createAircraftLayer } from "../layers/aircraft_layer.js";
+import { createAircraftLayer, updateAircraftLayer } from "../layers/aircraft_layer.js";
 
 const radarCenter = ol.proj.fromLonLat([-4.486, 48.390]);
 
-const airportLayer = createAirportLayer();
-const gridLayer = createGridLayer(radarCenter);
-const aircraftLayer = createAircraftLayer();
-
-const osmLayer =
-new ol.layer.Tile({
-
-    source:
-    new ol.source.OSM(),
-
-                  visible: false
+// 1. Toutes les couches déclarées avant la carte
+const osmLayer = new ol.layer.Tile({
+    source: new ol.source.OSM(),
+    visible: false
 });
 
-const landLayer =
-new ol.layer.Vector({
-
-    source:
-    new ol.source.Vector({
-
-        url:
-        "/static/data/land.geojson",
-
-        format:
-            new ol.format.GeoJSON()
+const landLayer = new ol.layer.Vector({
+    source: new ol.source.Vector({
+        url: "/static/data/land.geojson",
+        format: new ol.format.GeoJSON()
     }),
     renderMode: "image"
 });
+
+const airportLayer = createAirportLayer();
+const gridLayer = createGridLayer(radarCenter);
+const aircraftLayer = createAircraftLayer();  // déclaré avant map
+
+// 2. La carte
+const map = new ol.Map({
+    target: "map",
+    layers: [osmLayer, landLayer, airportLayer, gridLayer, aircraftLayer],
+    view: new ol.View({
+        center: radarCenter,
+        zoom: 8
+    })
+});
+
+// 3. SSE après que tout est prêt
+const es = new EventSource('/events');
+es.onmessage = (e) => {
+    try {
+        const snapshot = JSON.parse(e.data);
+        console.debug('[SSE] plane snapshot', snapshot);
+        updateAircraftLayer(aircraftLayer, snapshot);
+
+        if (snapshot.length > 0 && !window._aircraftLayerInitialized) {
+            const firstPlane = snapshot[0];
+            if (firstPlane.lon != null && firstPlane.lat != null) {
+                map.getView().setCenter(ol.proj.fromLonLat([firstPlane.lon, firstPlane.lat]));
+                window._aircraftLayerInitialized = true;
+            }
+        }
+    } catch (error) {
+        console.error('[SSE] failed to parse event data', error, e.data);
+    }
+};
 
 landLayer.setStyle(
 
@@ -53,21 +73,6 @@ landLayer.setStyle(
         })
     })
 );
-
-const map = new ol.Map({
-    target: "map",
-    layers: [
-        osmLayer,
-        landLayer,
-        airportLayer,
-        gridLayer,
-        aircraftLayer
-    ],
-    view: new ol.View({
-        center: radarCenter,
-        zoom: 8
-    })
-});
 
 map.getView().on("change:resolution", () => {
     airportLayer.changed(); // ⚡ force refresh labels proprement
