@@ -29,6 +29,7 @@ def age(plane) -> int:
 COLUMNS = [
     Column("ICAO", 1, 6, lambda p: f"{p.ICAO:06X}", justify="left"),
     Column("Flight", 1, 8, lambda p: p.callsign, justify="left"),
+    Column("Airline", 1, 12, lambda p: p.airline, justify="left"),
     Column("Alt ft", 1, 6, lambda p: p.altitude, "{:.0f}"),
     Column("GS kt", 2, 5, lambda p: p.ground_speed, "{:.0f}"),
     Column("Route", 3, 9, lambda p: p.course_over_ground, "{:03.0f}"),
