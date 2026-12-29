@@ -24,7 +24,7 @@ if __name__ == '__main__':
     console = Console()
 
     def render():
-        return build_table(manager, console.width, max(console.height - 7, 1))
+        return build_table(manager, console.width, max(console.height - 2, 1))
 
     try:
         with Live(render(), console=console, screen=True, auto_refresh=False) as live:
