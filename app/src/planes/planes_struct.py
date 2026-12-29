@@ -8,13 +8,11 @@ from ADSB.ADSB_struct import (
     ADSB_AIRCRAFT_OPERATION_STATUS,
     ADSB_AIRCRAFT_STATUS,
     ADSB_TARGET_STATE_AND_STATUS,
-    ADSB_RESERVED,
 )
 from time import gmtime
 from calendar import timegm
-
+from typing import Tuple
 import asyncio
-import json
 
 
 class airplane():
@@ -47,7 +45,7 @@ class airplane():
         if ads is not None:
             self.update_from_adsb_frame(ads)
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, float | str | None]:
         return {
             "icao":             f"{self.ICAO:06X}",
             "callsign":         self.callsign,
@@ -60,6 +58,13 @@ class airplane():
             "selected_altitude": self.selected_altitude,
             "squawk":           self.squawk,
         }
+    def position_text(self) -> Tuple[str, str]:
+        if self.latitude is None or self.longitude is None:
+            return ("N/A","N/A")
+        else:
+            lat_str = f"{self.latitude:.4f} N" if self.latitude >= 0 else f"{-self.latitude:.4f} S"
+            lon_str = f"{self.longitude:.4f} E" if self.longitude >= 0 else f"{-self.longitude:.4f} W"
+        return lat_str, lon_str
 
     def update_from_adsb_frame(self, ads: ADSB_frame) -> None:
         if not ads.valid:
@@ -141,14 +146,10 @@ class airplane_manager():
         self._broadcast()
     
     def purge_old(self, max_age: int) -> None:
-        old_planes = []
-        current_time = gmtime()
-        for plane in self.airplanes.keys():            
-            age = timegm(current_time) - timegm(self.airplanes[plane].last_update)   
-            if age>max_age:
-                old_planes.append(plane)
-        for plane in old_planes:
-            del self.airplanes[plane]
+        current_time = timegm(gmtime())
+        for icao, plane in list(self.airplanes.items()):
+            if current_time - timegm(plane.last_update) > max_age:
+                self.airplanes.pop(icao, None)
 
     def subscribe(self) -> asyncio.Queue:
         q: asyncio.Queue = asyncio.Queue()
@@ -163,9 +164,9 @@ class airplane_manager():
 
     def _broadcast(self) -> None:
         snapshot = [
-            a.to_dict() for a in self.airplanes.values()
+            a.to_dict() for a in list(self.airplanes.values())
             if a.latitude is not None and a.longitude is not None
         ]
-
+ 
         for q in self._subscribers:
             q.put_nowait(snapshot)
