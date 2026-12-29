@@ -45,7 +45,7 @@ class airplane():
         self.last_update = gmtime(0)
 
         if ads is not None:
-            self.update_from_adsb_frame(ads, {})
+            self.update_from_adsb_frame(ads, {}, {})
 
     def to_dict(self) -> dict[str, float | str | None]:
         return {
@@ -68,13 +68,13 @@ class airplane():
             lon_str = f"{self.longitude:.4f} E" if self.longitude >= 0 else f"{-self.longitude:.4f} W"
         return lat_str, lon_str
 
-    def update_from_adsb_frame(self, ads: ADSB_frame, callsigns: dict[str, str]) -> None:
+    def update_from_adsb_frame(self, ads: ADSB_frame, callsigns: dict[str, str], special_callsigns: dict[str, str]) -> None:
         if not ads.valid:
             return None
 
         message_data = ads.message.data
         if isinstance(message_data, ADSB_AIRCRAFT_IDENTIFICATION):
-            self._update_aircraft_identification(message_data, callsigns)
+            self._update_aircraft_identification(message_data, callsigns, special_callsigns)
         elif isinstance(message_data, ADSB_AIRBORNE_POSITION):
             self._update_airborne_position(message_data)
         elif isinstance(message_data, ADSB_SURFACE_POSITION):
@@ -90,10 +90,15 @@ class airplane():
 
         self.last_update = gmtime()
 
-    def _update_aircraft_identification(self, message: ADSB_AIRCRAFT_IDENTIFICATION, callsigns: dict[str, str]) -> None:
+    def _update_aircraft_identification(self, message: ADSB_AIRCRAFT_IDENTIFICATION, callsigns: dict[str, str], special_callsigns: dict[str, str]) -> None:
         self.category = message.category
         self.callsign = message.callsign
-        self.airline = callsigns.get(message.callsign[0:3], None)
+        if len(self.callsign) == 5: 
+            self.airline = "General Aviation"
+        elif self.callsign in special_callsigns.keys():
+            self.airline = special_callsigns[self.callsign]
+        else:
+            self.airline = callsigns.get(message.callsign[0:3], None)
 
     def _update_airborne_position(self, message: ADSB_AIRBORNE_POSITION) -> None:
         self.latitude = message.latitude
@@ -139,7 +144,7 @@ class airplane_manager():
         self.airplanes: dict[int, airplane] = {}
         self._subscribers: list[asyncio.Queue] = []
         self.CALLSIGNS: dict[str, str] = json.load(open("src/planes/data/callsigns.json", "r", encoding="utf-8"))
-
+        self.SPECIAL_CALLSIGNS: dict[str, str] = json.load(open("src/planes/data/special_callsigns.json", "r", encoding="utf-8"))
     def update_from_adsb_frame(self, ads: ADSB_frame) -> None:
         if not ads.valid:
             return None
@@ -149,7 +154,7 @@ class airplane_manager():
         if icao not in self.airplanes:
             self.airplanes[icao] = airplane(icao=icao)
 
-        self.airplanes[icao].update_from_adsb_frame(ads, self.CALLSIGNS)
+        self.airplanes[icao].update_from_adsb_frame(ads, self.CALLSIGNS, self.SPECIAL_CALLSIGNS)
         self._broadcast()
     
     def purge_old(self, max_age: int) -> None:
