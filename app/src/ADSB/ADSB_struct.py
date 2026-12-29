@@ -1,5 +1,7 @@
 from ADSB.ADSB_constants import *
 from math import floor, cos, acos, pi, atan2
+import logging
+log = logging.getLogger(__name__)
 
 
 # Les classes pour les différents types de messages ADS-B
@@ -195,7 +197,7 @@ class ADSB_AIRBORNE_VELOCITY:
                 (-1 if velocity_to_west else 1) * resolution
 
             velocity_to_south = message[3] & 0x80 != 0
-            ns_velocity = ((message[3] & 0x7F) << 3) | (message[4] & 0x70) >> 4
+            ns_velocity = ((message[3] & 0x7F) << 3) | (message[4] & 0xE0) >> 5
             north_velocity = (ns_velocity-1) * \
                 (-1 if velocity_to_south else 1) * resolution
 
@@ -221,7 +223,7 @@ class ADSB_AIRBORNE_VELOCITY:
 
             self.air_speed_type = ADSB_AirspeedType((message[3] & 0x80) >> 7)
             air_velocity = ((message[3] & 0x7F) << 3) | (
-                message[4] & 0x60) >> 5
+                message[4] & 0xE0) >> 5
             self.air_speed = (air_velocity-1) * resolution * 1.0
 
             self.ground_speed = None
@@ -230,11 +232,11 @@ class ADSB_AIRBORNE_VELOCITY:
         else:
             raise ValueError("Invalid subtype for AIRBORNE_VELOCITY")
 
-        self.vertical_rate_source = ADSB_VrSource((message[4] & 0x08) >> 3)
-        vertical_speed = (message[4] & 0x04) != 0
+        self.vertical_rate_source = ADSB_VrSource((message[4] & 0x10) >> 4)
+        vertical_speed = (message[4] & 0x08) != 0
         vertical_absolute_raw_rate = (
-            message[4] & 0x07) << 5 | (message[5] & 0xFC) >> 2
-        self.vertical_speed = (1 if vertical_speed else -1) * \
+            message[4] & 0x07) << 6 | (message[5] & 0xFC) >> 2
+        self.vertical_speed = (-1 if vertical_speed else 1) * \
             (vertical_absolute_raw_rate - 1) * 64.0
 
         gnss_baro_diff_up = (message[6] & 0x80) == 0
@@ -347,12 +349,14 @@ class ADSB_AIRCRAFT_STATUS:
             self.emergency_state = ADSB_EmergencyState(
                 (message[1] & 0xE0) >> 5)
 
-            mode_a_raw = (((message[1] & 0x1F) << 8) | message[2]) & 0x0FFF
+            mode_a_raw = (((message[1] & 0x1F) << 8) | message[2])
 
-            a = (mode_a_raw >> 9) & 0x07
-            b = (mode_a_raw >> 6) & 0x07
-            c = (mode_a_raw >> 3) & 0x07
-            d = mode_a_raw & 0x07
+            def bit(n: int): return (mode_a_raw >> n) & 1
+
+            a = bit(7) << 2 | bit(9) << 1 | bit(11)
+            b = bit(1) << 2 | bit(3) << 1 | bit(5)
+            c = bit(8) << 2 | bit(10) << 1 | bit(12)
+            d = bit(0) << 2 | bit(2) << 1 | bit(4)
 
             self.squawk = f"{a}{b}{c}{d}"
 
@@ -366,14 +370,17 @@ class ADSB_AIRCRAFT_STATUS:
 class ADSB_TARGET_STATE_AND_STATUS:
     def __init__(self, message: bytes):
         self.message = message
+        log.debug(f"Decoding TARGET_STATE_AND_STATUS message: {message.hex()}")
         self._type_code = ADSB_typeCode((message[0] >> 3) & 0x1F)
         if self._type_code != ADSB_typeCode.TARGET_STATE_AND_STATUS:
             raise ValueError("Invalid type code for TARGET_STATE_AND_STATUS")
 
         self.subtype = (message[0] & 0x06) >> 1
+        if self.subtype != 1:
+            raise ValueError("Unsupported TARGET_STATE_AND_STATUS subtype")
         self.SILSupp = (message[0] & 0x01) == 1
         altitude_type = (message[1] & 0x80) >> 7
-        altitude = ((message[1] & 0x7F) << 5) | ((message[2] & 0xF8) >> 3)
+        altitude = ((message[1] & 0x7F) << 4) | ((message[2] & 0xF8) >> 4)
 
         if altitude == 0:
             self.fcu_altitude = None
@@ -385,66 +392,27 @@ class ADSB_TARGET_STATE_AND_STATUS:
             self.fms_altitude = (altitude-1) * 32
             self.fcu_altitude = None
 
-        pressure_setting = ((message[2] & 0x07) <<
-                            6 | (message[3] & 0xFC) >> 2)
+        pressure_setting = ((message[2] & 0x0F) << 5 | (message[3] & 0xFF) >> 3)
         if pressure_setting == 0:
             self.pressure_setting = None
         else:
             self.pressure_setting = (pressure_setting-1) * 0.8 + 800
 
-        self.selected_heading_valid = ((message[3] & 0x02) >> 1) == 1
-        selected_heading_negative = (message[3] & 0x01) == 1
-        selected_heading = message[4]
+        self.selected_heading_valid = ((message[3] & 0x04)) == 0x04
         if self.selected_heading_valid:
-            if selected_heading_negative:
-                self.selected_heading = selected_heading * 0.703125 + 180
-            else:
-                self.selected_heading = selected_heading * 0.703125
+            # 9 bits : 2 bits de message[3] + 7 bits de message[4]
+            raw = ((message[3] & 0x03) << 7) | (message[4] >> 1)
+            self.selected_heading = raw * 180 / 256  # 0 à 359,3°
         else:
             self.selected_heading = None
 
-        self.NACp = (message[5] & 0xF0) >> 4
-        self.NICb = (message[5] & 0x08) >> 3
-        self.sil = (message[5] & 0x06) >> 1
+        self.NACp = ((message[4] & 0x01) << 3) | (message[5] >> 5)
+        self.NICb = (message[5] >> 4) & 0x01
+        self.sil = (message[5] >> 2) & 0x03
 
-        if self.subtype == 1:
-            self._parse_automodes_st1()
-        else:
-            self._parse_automodes_st2()
-        
-
-    def _parse_automodes_st1(self):
-
-        status = (self.message[5] & 0x03) << 5 | (self.message[6] & 0xF8) >> 3
-        self.auto_modes = ADSB_TargetStateAndStatusModes(status)
+        value = ((self.message[5] & 0x03) << 6) | (self.message[6] >> 2)
+        self.auto_modes = ADSB_TargetStateAndStatusModes(value)
         self.auto_modes_valid = self.auto_modes.FCU_MODE_BIT
-
-        if not self.auto_modes_valid:
-            self.auto_modes = ADSB_TargetStateAndStatusModes(0)
-
-    def _parse_automodes_st2(self):
-        # Bits restants de message[5] : réservés (0x03) — ignorés
-        # message[6] bits 7..2 : autopilot, VNAV, alt_hold, approach, TCAS, LNAV
-        raw = (self.message[6] & 0xFC) >> 2
-        # bit 7 = FCU status (validité), absent en ST2 → on considère toujours valide
-        autopilot  = (raw >> 5) & 0x01
-        vnav       = (raw >> 4) & 0x01
-        alt_hold   = (raw >> 3) & 0x01
-        approach   = (raw >> 2) & 0x01
-        tcas       = (raw >> 1) & 0x01
-        lnav       = (raw >> 0) & 0x01
-        
-        # Reconstruit un champ compatible avec ADSB_TargetStateAndStatusModes
-        # en adaptant au mapping de tes flags existants
-        self.auto_modes = ADSB_TargetStateAndStatusModes.from_st2(
-            autopilot=autopilot,
-            vnav=vnav,
-            alt_hold=alt_hold,
-            approach=approach,
-            tcas=tcas,
-            lnav=lnav,
-        )
-        self.auto_modes_valid = True  # ST2 n'a pas de bit de validité FCU séparé
 
 
 class ADSB_RESERVED:
@@ -456,7 +424,7 @@ class ADSB_RESERVED:
 # Classe pour représenter un message ADS-B complet (champ ME), avec décodage du type de message et des données associées
 
 class ADSB_message():
-    def __init__(self, message: bytes, force_reserve=False) -> None:
+    def __init__(self, message: bytes, force_reserve: bool=False) -> None:
         self.message = message
 
         if force_reserve:
@@ -519,6 +487,7 @@ class ADSB_frame:
             self.raw_message = frame[4:-3]
             self._verify_crc()  
             if self.valid:
+                log.debug(f"Next Frame ICAO: {self.ICAO:06X}")
                 self.message = ADSB_message(self.raw_message)
             else:
                 self.message = ADSB_message(self.raw_message, force_reserve=True)
@@ -553,7 +522,7 @@ class ADSB_frame:
             diff = computed ^ self.received_crc
             self.valid = diff == 0
         else:  # Cannot check CRC on short messages.
-            self.valid = self.ICAO != 0
+            self.valid = self.ICAO > 0xFF
 
     def __str__(self):
         return f"DF: {self.DF}, CA: {self.CA.name if self.CA else None}, ICAO: {self.ICAO:06X}, Message: {self.message}, CRC_checked: {self.valid}"
