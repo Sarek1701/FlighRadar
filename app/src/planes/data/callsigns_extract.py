@@ -11,7 +11,7 @@ def extract_designators(pdf_path: str, keep_duplicates: bool = False) -> dict[st
 
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:
-            words = page.extract_words(keep_blank_chars=False, use_text_flow=False)
+            words = page.extract_words(keep_blank_chars=False, use_text_flow=False, x_tolerance=1, y_tolerance=3)
             body = [
                 w for w in words
                 if 224 <= w["top"] <= 745
@@ -48,7 +48,7 @@ def extract_designators(pdf_path: str, keep_duplicates: bool = False) -> dict[st
                         col_comp.append(txt)
 
                 code = "".join(col_code).strip()
-                company = " ".join(col_comp).strip()
+                company = " ".join(col_comp).strip().replace("Designator/Aircraft Company/Telephony", "")
 
                 if re.fullmatch(r"[A-Z0-9]{3}", code):
                     if current is not None:
@@ -75,6 +75,6 @@ def extract_designators(pdf_path: str, keep_duplicates: bool = False) -> dict[st
 
 if __name__ == "__main__":
     indicatifs = extract_designators(PDF_PATH, keep_duplicates=False)
-    with open("indicatifs_7340_2R.json", "w", encoding="utf-8") as f:
+    with open("callsigns.json", "w", encoding="utf-8") as f:
         json.dump(indicatifs, f, ensure_ascii=False, indent=2)
     print(f"{len(indicatifs)} indicatifs extraits.")
