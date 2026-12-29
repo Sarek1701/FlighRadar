@@ -3,9 +3,12 @@ import threading
 import time
 from planes.planes_struct import airplane_manager
 from ADSB.ADSB_struct import ADSB_frame
+import logging
 import asyncio
 from time import gmtime
 from calendar import timegm
+
+log = logging.getLogger(__name__)
 
 class Dump1090Feeder:
     def __init__(self, manager: airplane_manager, host='localhost', port=30002):
@@ -30,12 +33,12 @@ class Dump1090Feeder:
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                     sock.connect((self.host, self.port))
-                    print(f"[Feeder] Connecté à dump1090 {self.host}:{self.port}")
+                    log.info(f"[Feeder] Connecté à dump1090 {self.host}:{self.port}")
                     buffer = ''
                     while self._running:
                         chunk = sock.recv(1024).decode('ascii', errors='ignore')
                         if not chunk:
-                            print("[Feeder] Connexion fermée par dump1090")
+                            log.info("[Feeder] Connexion fermée par dump1090")
                             break
                         buffer += chunk
                         while '\n' in buffer:
@@ -47,12 +50,12 @@ class Dump1090Feeder:
                                 frame = ADSB_frame(raw)
                                 self.manager.update_from_adsb_frame(frame)
                             except Exception as e:
-                                print(f"[Feeder] Erreur décodage : {e} — trame : {raw.hex()}")
+                                log.error(f"[Feeder] Erreur décodage : {e} — trame : {raw.hex()}")
             except ConnectionRefusedError:
-                print(f"[Feeder] dump1090 non disponible, nouvelle tentative dans 5s...")
+                log.info(f"[Feeder] dump1090 non disponible, nouvelle tentative dans 5s...")
                 time.sleep(5)
             except Exception as e:
-                print(f"[Feeder] Erreur inattendue : {e}, reconnexion dans 5s...")
+                log.error(f"[Feeder] Erreur inattendue : {e}, reconnexion dans 5s...")
                 time.sleep(5)
 
     def start(self):
@@ -87,7 +90,7 @@ class Dump1090Feeder_async:
         while True:
             try:
                 reader, _ = await asyncio.open_connection(self.host, self.port)
-                print(f"[Feeder] Connecté à dump1090 {self.host}:{self.port}")
+                log.info(f"[Feeder] Connecté à dump1090 {self.host}:{self.port}")
                 buffer = ''
                 last_purge = gmtime()
                 while True:
@@ -98,7 +101,7 @@ class Dump1090Feeder_async:
                         self.manager.purge_old(20)
                     chunk = await reader.read(1024)
                     if not chunk:
-                        print("[Feeder] Connexion fermée par dump1090")
+                        log.info("[Feeder] Connexion fermée par dump1090")
                         break
                     buffer += chunk.decode('ascii', errors='ignore')
                     while '\n' in buffer:
@@ -110,12 +113,12 @@ class Dump1090Feeder_async:
                             frame = ADSB_frame(raw)
                             self.manager.update_from_adsb_frame(frame)
                         except Exception as e:
-                            print(f"[Feeder] Erreur décodage : {e} — trame : {raw.hex()}")
+                            log.error(f"[Feeder] Erreur décodage : {e} — trame : {raw.hex()}")
             except ConnectionRefusedError:
-                print(f"[Feeder] dump1090 non disponible, nouvelle tentative dans 5s...")
+                log.info(f"[Feeder] dump1090 non disponible, nouvelle tentative dans 5s...")
                 await asyncio.sleep(5)
             except Exception as e:
-                print(f"[Feeder] Erreur inattendue : {e}, reconnexion dans 5s...")
+                log.error(f"[Feeder] Erreur inattendue : {e}, reconnexion dans 5s...")
                 await asyncio.sleep(5)
 
     def start(self) -> None:

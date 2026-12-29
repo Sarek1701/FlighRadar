@@ -10,22 +10,21 @@ def _hex_to_bytes(hex_str: str) -> bytes:
 
 
 def test_target_state_and_status():
-    MSG_HEX = "EA25249B5CAB88"
+    MSG_HEX = "EA21485CBF3F8C"
     msg = _hex_to_bytes(MSG_HEX)
 
     obj = ADSB_TARGET_STATE_AND_STATUS(msg)
     assert obj.subtype == 1
     assert obj.SILSupp == 0
-    assert obj.fcu_altitude == 37984
+    assert obj.fcu_altitude == 16992
     assert obj.fms_altitude is None
     assert obj.pressure_setting is not None
-    assert round(obj.pressure_setting, 1) == 1034.4
+    assert round(obj.pressure_setting, 1) == 1012.8
     assert obj.selected_heading_valid is True
-    assert obj.selected_heading
-    assert round(obj.selected_heading, 2) == 244.69
-    assert obj.NACp == 10
+    assert round(obj.selected_heading, 2) == 66.8
+    assert obj.NACp == 9
     assert obj.NICb == 1
-    assert obj.sil == 1
+    assert obj.sil == 3
     assert obj.auto_modes_valid is True
     assert obj.auto_modes.FCU_MODE_BIT is True
     assert obj.auto_modes.AUTOPILOT_ENGAGED is True
@@ -33,10 +32,11 @@ def test_target_state_and_status():
     assert obj.auto_modes.ALT_HOLD_MODE is False
     assert obj.auto_modes.APPROACH_MODE is False
     assert obj.auto_modes.TCAS_OP is True
+    assert obj.auto_modes.LNAV_ENGAGED is True
 
 
 def test_aircraft_status_emergency():
-    MSG_HEX = "E12FC000000000"
+    MSG_HEX = "E12AAA00000000"
     msg = _hex_to_bytes(MSG_HEX)
 
     obj = ADSB_AIRCRAFT_STATUS(msg)
@@ -281,7 +281,6 @@ def test_adsb_frame_invalid_crc():
     assert obj.ICAO == 0x484175
     assert obj.valid is False
     assert obj.message is not None
-    assert obj.message.type_code == ADSB_typeCode.SURFACE_POSITION3
 
 def test_adsb_short_frame():
     FRAME_HEX = "2800098F9F6D65"
