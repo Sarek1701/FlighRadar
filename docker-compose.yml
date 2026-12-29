@@ -1,0 +1,19 @@
+services:
+  dump1090:
+    build: ./dump1090
+    restart: unless-stopped
+    volumes:
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - "c 189:* rmw"       # 189 = périphériques USB
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - dump1090
+    volumes:
+      - ./app:/app
+    environment:
+      DUMP1090_HOST: dump1090
+    stop_signal: SIGINT     # déclenche le KeyboardInterrupt (arrêt propre)

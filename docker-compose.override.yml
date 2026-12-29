@@ -1,0 +1,5 @@
+services:
+  app:
+    command: sleep infinity   # le conteneur reste ouvert sans lancer l'application
+    init: true                # permet un arrêt rapide du conteneur
+    stop_signal: SIGTERM
